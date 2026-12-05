@@ -1,0 +1,42 @@
+# Halo 1.3.0 SFT-VLM BF16 LoRA recipe for Qwen/Qwen3.5-9B (track: ft-hf)
+
+model_name_or_path: Qwen/Qwen3.5-9B
+
+dataset:
+  - /mnt/halo/data/sft_train.jsonl
+conversation_field: prompt
+images_field: images
+test_size: 0.05
+
+max_length: 16384
+assistant_message_template: "<|im_start|>assistant\n"
+pad_token: "<|endoftext|>"
+eos_token: "<|im_end|>"
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+num_train_epochs: 2.0
+learning_rate: 2.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 20
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_modules: all-linear
+
+output_dir: /mnt/halo/checkpoints/qwen3_5_9b_sft_vlm_lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+
+logging_steps: 5
+logging_first_step: true
+dataloader_num_workers: 2
+remove_unused_columns: false
+report_to: none
