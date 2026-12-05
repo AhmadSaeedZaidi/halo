@@ -1,0 +1,42 @@
+# Halo 1.3.0 Vision-SMPO BF16 LoRA recipe for Google Gemma-4-E4B-it (track: ft-gemma)
+
+model_name_or_path: /mnt/halo/checkpoints/gemma4_e4b_sft_vlm_lora_merged
+attn_implementation: eager
+
+dataset:
+  - /mnt/halo/data/pref_train.jsonl
+test_size: 0.05
+
+max_length: 8192
+max_prompt_length: 6144
+max_completion_length: 2048
+pad_token: "<pad>"
+eos_token: "<eos>"
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+num_train_epochs: 1.0
+learning_rate: 5.0e-06
+lr_scheduler_type: cosine
+warmup_steps: 10
+beta: 1.2
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target_modules: all-linear
+
+output_dir: /mnt/halo/checkpoints/gemma4_e4b_smpo_vlm_lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+
+logging_steps: 5
+logging_first_step: true
+remove_unused_columns: false
+report_to: none
