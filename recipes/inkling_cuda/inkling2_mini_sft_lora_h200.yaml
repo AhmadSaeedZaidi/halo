@@ -22,16 +22,19 @@ test_size: 0.05
 dataset_num_proc: 8
 
 packing: true
+eval_packing: false
 max_length: 8192
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
-gradient_accumulation_steps: 16
+gradient_accumulation_steps: 4
 gradient_checkpointing_kwargs:
   use_reentrant: true
+optim: adamw_torch_fused
+bf16: true
 
 learning_rate: 1.0e-04
 lr_scheduler_type: cosine
-warmup_steps: 10
+warmup_steps: 5
 num_train_epochs: 3.0
 seed: 42
 
@@ -42,3 +45,5 @@ save_total_limit: 2
 save_only_model: true
 logging_steps: 1
 report_to: none
+dataloader_num_workers: 8
+dataloader_pin_memory: true
