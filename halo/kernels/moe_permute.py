@@ -108,6 +108,8 @@ def _gather_reduce(src: torch.Tensor, inv_map: torch.Tensor, weight: torch.Tenso
         TOP_K=top_k,
         HAS_WEIGHT=weight is not None,
         BLOCK_H=_BLOCK_H,
+        num_warps=8,
+        num_stages=2,
     )
     return out
 
@@ -185,6 +187,8 @@ class MoEWeightedUnpermute(torch.autograd.Function):
                 grad_out.stride(0),
                 int(ctx.weight_grad),
                 BLOCK_H=_BLOCK_H,
+                num_warps=8,
+                num_stages=2,
             )
         return grad_expert, grad_weights.to(weights.dtype) if ctx.weight_grad else None, None, None
 

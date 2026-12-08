@@ -9,7 +9,10 @@ from dataclasses import dataclass
 from typing import Any
 
 import torch
+import triton
+import triton.language as tl
 from torch.nn.functional import cosine_similarity, cross_entropy, log_softmax, mse_loss
+from torch.utils.checkpoint import checkpoint
 
 from halo.kernels.logprobs import (
     LABEL_IGNORE_INDEX,
@@ -23,6 +26,203 @@ from halo.model_loading.parallel.frozen_models import place_and_freeze
 # Floor for a -inf logit (vocab padding, a top-k-truncated teacher). Its probability stays an exact 0
 # while its log-prob turns finite, so a term that probability weights is 0 instead of 0 * -inf = NaN.
 _MASKED_LOGIT_FLOOR = torch.finfo(torch.float32).min
+# Cap for hoisting detached teacher logits out of checkpoint recompute in projected_divergence (2 GiB).
+_TEACHER_LOGIT_HOIST_MAX_BYTES = 2 * (1024**3)
+_KL_BLOCK_V = 4096
+
+
+@triton.jit(do_not_specialize=["n_rows"])
+def _kl_row_fwd_kernel(
+    s_ptr,
+    t_ptr,
+    out_ptr,
+    lse_s_ptr,
+    lse_t_ptr,
+    raw_kl_ptr,
+    n_rows,
+    vocab,
+    stride_s,
+    stride_t,
+    inv_t,
+    t2,
+    floor_val,
+    IS_REVERSE: tl.constexpr,
+    BLOCK_V: tl.constexpr,
+):
+    """Two-pass streaming fp32 KL divergence per row over raw (bf16/fp16/fp32) logits, avoiding fp32 [N, V] HBM planes."""
+    row = tl.program_id(0).to(tl.int64)
+    if row >= n_rows:
+        return
+    s_row = s_ptr + row * stride_s
+    t_row = t_ptr + row * stride_t
+
+    m_s = tl.full((), float("-inf"), dtype=tl.float32)
+    z_s = tl.full((), 0.0, dtype=tl.float32)
+    m_t = tl.full((), float("-inf"), dtype=tl.float32)
+    z_t = tl.full((), 0.0, dtype=tl.float32)
+
+    for v0 in range(0, vocab, BLOCK_V):
+        cols = v0 + tl.arange(0, BLOCK_V)
+        mask = cols < vocab
+        s = tl.load(s_row + cols, mask=mask, other=0.0).to(tl.float32) * inv_t
+        t = tl.load(t_row + cols, mask=mask, other=0.0).to(tl.float32) * inv_t
+        s = tl.where(s == float("-inf"), floor_val, s)
+        t = tl.where(t == float("-inf"), floor_val, t)
+        s_masked = tl.where(mask, s, float("-inf"))
+        t_masked = tl.where(mask, t, float("-inf"))
+
+        b_ms = tl.max(s_masked, axis=0)
+        new_ms = tl.maximum(m_s, b_ms)
+        z_s = z_s * tl.exp(m_s - new_ms) + tl.sum(tl.where(mask, tl.exp(s_masked - new_ms), 0.0), axis=0)
+        m_s = new_ms
+
+        b_mt = tl.max(t_masked, axis=0)
+        new_mt = tl.maximum(m_t, b_mt)
+        z_t = z_t * tl.exp(m_t - new_mt) + tl.sum(tl.where(mask, tl.exp(t_masked - new_mt), 0.0), axis=0)
+        m_t = new_mt
+
+    lse_s = m_s + tl.log(z_s)
+    lse_t = m_t + tl.log(z_t)
+
+    kl = tl.full((), 0.0, dtype=tl.float32)
+    for v0 in range(0, vocab, BLOCK_V):
+        cols = v0 + tl.arange(0, BLOCK_V)
+        mask = cols < vocab
+        s = tl.load(s_row + cols, mask=mask, other=0.0).to(tl.float32) * inv_t
+        t = tl.load(t_row + cols, mask=mask, other=0.0).to(tl.float32) * inv_t
+        s = tl.where(s == float("-inf"), floor_val, s)
+        t = tl.where(t == float("-inf"), floor_val, t)
+        lp_s = s - lse_s
+        lp_t = t - lse_t
+        if IS_REVERSE:
+            term = tl.exp(lp_s) * (lp_s - lp_t)
+        else:
+            term = tl.exp(lp_t) * (lp_t - lp_s)
+        kl += tl.sum(tl.where(mask, term, 0.0), axis=0)
+
+    tl.store(lse_s_ptr + row, lse_s)
+    tl.store(lse_t_ptr + row, lse_t)
+    tl.store(raw_kl_ptr + row, kl)
+    tl.store(out_ptr + row, kl * t2)
+
+
+@triton.jit(do_not_specialize=["n_rows"])
+def _kl_row_bwd_kernel(
+    s_ptr,
+    t_ptr,
+    lse_s_ptr,
+    lse_t_ptr,
+    raw_kl_ptr,
+    grad_out_ptr,
+    ds_ptr,
+    n_rows,
+    vocab,
+    stride_s,
+    stride_t,
+    stride_ds,
+    inv_t,
+    temperature,
+    floor_val,
+    IS_REVERSE: tl.constexpr,
+    BLOCK_V: tl.constexpr,
+):
+    """Single-pass streaming backward for fused reverse/forward KL row-sum."""
+    row = tl.program_id(0).to(tl.int64)
+    if row >= n_rows:
+        return
+    s_row = s_ptr + row * stride_s
+    t_row = t_ptr + row * stride_t
+    ds_row = ds_ptr + row * stride_ds
+
+    lse_s = tl.load(lse_s_ptr + row)
+    lse_t = tl.load(lse_t_ptr + row)
+    raw_kl = tl.load(raw_kl_ptr + row)
+    g = tl.load(grad_out_ptr + row).to(tl.float32) * temperature
+
+    for v0 in range(0, vocab, BLOCK_V):
+        cols = v0 + tl.arange(0, BLOCK_V)
+        mask = cols < vocab
+        s_raw = tl.load(s_row + cols, mask=mask, other=0.0).to(tl.float32)
+        t_raw = tl.load(t_row + cols, mask=mask, other=0.0).to(tl.float32)
+        s_is_neginf = s_raw == float("-inf")
+        s = tl.where(s_is_neginf, floor_val, s_raw * inv_t)
+        t = tl.where(t_raw == float("-inf"), floor_val, t_raw * inv_t)
+        lp_s = s - lse_s
+        lp_t = t - lse_t
+        p = tl.exp(lp_s)
+        if IS_REVERSE:
+            ds = g * p * ((lp_s - lp_t) - raw_kl)
+        else:
+            q = tl.exp(lp_t)
+            ds = g * (p - q)
+        ds = tl.where(s_is_neginf, 0.0, ds)
+        tl.store(ds_row + cols, ds.to(ds_ptr.dtype.element_ty), mask=mask)
+
+
+class _FusedKLRowSum(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, student: torch.Tensor, teacher: torch.Tensor, temperature: float, is_reverse: bool) -> torch.Tensor:
+        s2d = student.contiguous() if student.stride(-1) != 1 else student
+        t2d = teacher.detach()
+        if t2d.stride(-1) != 1:
+            t2d = t2d.contiguous()
+        n_rows, vocab = s2d.shape
+        out = torch.empty((n_rows,), device=s2d.device, dtype=torch.float32)
+        lse_s = torch.empty((n_rows,), device=s2d.device, dtype=torch.float32)
+        lse_t = torch.empty((n_rows,), device=s2d.device, dtype=torch.float32)
+        raw_kl = torch.empty((n_rows,), device=s2d.device, dtype=torch.float32)
+        if n_rows > 0:
+            _kl_row_fwd_kernel[(n_rows,)](
+                s2d,
+                t2d,
+                out,
+                lse_s,
+                lse_t,
+                raw_kl,
+                n_rows,
+                vocab,
+                s2d.stride(0),
+                t2d.stride(0),
+                1.0 / temperature,
+                temperature * temperature,
+                _MASKED_LOGIT_FLOOR,
+                IS_REVERSE=is_reverse,
+                BLOCK_V=_KL_BLOCK_V,
+                num_warps=8,
+            )
+        ctx.save_for_backward(s2d, t2d, lse_s, lse_t, raw_kl)
+        ctx.temperature = temperature
+        ctx.is_reverse = is_reverse
+        return out
+
+    @staticmethod
+    def backward(ctx, grad_out: torch.Tensor):
+        s2d, t2d, lse_s, lse_t, raw_kl = ctx.saved_tensors
+        n_rows, vocab = s2d.shape
+        ds = torch.empty_like(s2d)
+        if n_rows > 0:
+            grad_out_c = grad_out.contiguous()
+            _kl_row_bwd_kernel[(n_rows,)](
+                s2d,
+                t2d,
+                lse_s,
+                lse_t,
+                raw_kl,
+                grad_out_c,
+                ds,
+                n_rows,
+                vocab,
+                s2d.stride(0),
+                t2d.stride(0),
+                ds.stride(0),
+                1.0 / ctx.temperature,
+                ctx.temperature,
+                _MASKED_LOGIT_FLOOR,
+                IS_REVERSE=ctx.is_reverse,
+                BLOCK_V=_KL_BLOCK_V,
+                num_warps=8,
+            )
+        return ds, None, None, None
 
 
 @dataclass(frozen=True)
@@ -256,6 +456,14 @@ def _vocab_summed_divergence(
     temperature: float,
     hard_labels: torch.Tensor | None = None,
 ) -> torch.Tensor:
+    if (
+        student.is_cuda
+        and teacher.is_cuda
+        and student.dim() == 2
+        and student.shape == teacher.shape
+        and (loss_fn is reverse_kl_loss or loss_fn is forward_kl_loss)
+    ):
+        return _FusedKLRowSum.apply(student, teacher, float(temperature), loss_fn is reverse_kl_loss)
     loss = call_divergence(loss_fn, student, teacher, temperature, hard_labels)
     return loss.sum(-1) if loss.dim() == student.dim() else loss
 
@@ -289,16 +497,33 @@ def projected_divergence(
 ) -> torch.Tensor:
     """``[N]`` vocab-summed divergence of aligned ``[N, ...]`` rows, one row per token: each callable takes its side's
     rows, in order. Each projects its rows to ``[rows, vocab]`` logits one chunk at a time under a non-reentrant
-    checkpoint, the teacher's with no gradient, so no ``[N, vocab]`` plane outlives its chunk; both run again in the
-    backward's recompute."""
+    checkpoint, the teacher's with no gradient, so no ``[N, vocab]`` plane outlives its chunk. When total detached
+    teacher logits fit within ``_TEACHER_LOGIT_HOIST_MAX_BYTES``, each chunk's teacher logits are computed once outside
+    the checkpoint boundary to eliminate the redundant teacher LM-head GEMM in backward."""
     student_inputs = len(student_rows)
+    n_rows = student_rows[0].shape[0] if student_rows else 0
+    chunk_rows = logit_chunk_rows(vocab)
+
+    if n_rows > 0 and n_rows * vocab * 2 <= _TEACHER_LOGIT_HOIST_MAX_BYTES:
+        def per_token_hoisted(target: torch.Tensor, *s_rows: torch.Tensor) -> torch.Tensor:
+            return _vocab_summed_divergence(loss_fn, student_logits(*s_rows), target, temperature)
+
+        chunks = []
+        for start in range(0, n_rows, chunk_rows):
+            stop = min(start + chunk_rows, n_rows)
+            s_slice = tuple(r[start:stop] for r in student_rows)
+            t_slice = tuple(r[start:stop] for r in teacher_rows)
+            with torch.no_grad():
+                target = teacher_logits(*t_slice)
+            chunks.append(checkpoint(per_token_hoisted, target, *s_slice, use_reentrant=False))
+        return torch.cat(chunks)
 
     def per_token(*rows: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
             target = teacher_logits(*rows[student_inputs:])
         return _vocab_summed_divergence(loss_fn, student_logits(*rows[:student_inputs]), target, temperature)
 
-    chunks = checkpointed_chunks(per_token, *student_rows, *teacher_rows, chunk_rows=logit_chunk_rows(vocab))
+    chunks = checkpointed_chunks(per_token, *student_rows, *teacher_rows, chunk_rows=chunk_rows)
     return torch.cat(list(chunks))
 
 

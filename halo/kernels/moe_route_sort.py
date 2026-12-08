@@ -12,8 +12,9 @@ from halo.kernels.histogram import sync_free_bincount
 from halo.kernels.moe_permute import build_inv_map
 
 # Whole rows of the padded top_k, so every slot of a row lands in the one program that builds its ``inv_map``.
-_BLOCK_SLOTS = 1024
-_LANE_BITS = (_BLOCK_SLOTS - 1).bit_length()
+# 256 slots keeps the two bitonic sorts in _place_kernel to 8 stages (vs 10 at 1024) and fits int32 packing.
+_BLOCK_SLOTS = 256
+_INT32_DEST_BITS = 22
 # Elements of one scan tile, blocks x padded local experts.
 _SCAN_TILE = 2048
 RECEIVE_COUNTS_DISAGREE = "DeepEP receive counts disagree with the received expert ids"
@@ -100,29 +101,49 @@ def _place_kernel(
     ROWS: tl.constexpr,
     E_PAD: tl.constexpr,
     LANE_BITS: tl.constexpr,
+    USE_INT32: tl.constexpr,
+    DEST_BITS: tl.constexpr,
 ):
     lane, slot, exists, expert, local = _block_slots(experts_ptr, n_rows, n_local, TOP_K, K_PAD, ROWS)
     pid = tl.program_id(0).to(tl.int64)
-    # The block's slots by expert, in slot order within one: (expert, lane) packed in one int64 and sorted, the
+    # The block's slots by expert, in slot order within one: (expert, lane) packed and sorted, the
     # non-local slots keyed past every expert. A sorted lane's position is its index ``lane``.
-    key = tl.where(local, expert, n_local).to(tl.int64)
-    packed = tl.sort((key << LANE_BITS) | lane.to(tl.int64))
-    s_key = packed >> LANE_BITS
-    s_lane = packed - (s_key << LANE_BITS)
-    s_local = s_key < n_local
-    shift = tl.load(shift_ptr + pid * E_PAD + s_key, mask=s_local, other=0).to(tl.int64)
-    s_dest = tl.where(s_local, shift + lane, n_valid)
-    s_row = pid * ROWS + s_lane // K_PAD
-    s_slot = s_row * TOP_K + s_lane % K_PAD
-    tl.store(sorted_token_ptr + s_dest, s_row, mask=s_local)
-    tl.store(sorted_weight_ptr + s_dest, tl.load(weights_ptr + s_slot, mask=s_local), mask=s_local)
-    tl.store(sorted_expert_ptr + s_dest, s_key, mask=s_local)
-    # Back in slot order by a sort on the lane (every lane distinct), then each row's sorted positions ascending, its
-    # non-local slots last as the sentinel n_valid.
-    dest = tl.sort((s_lane << 32) | s_dest) - (lane.to(tl.int64) << 32)
-    tl.store(dest_ptr + slot, dest.to(tl.int32), mask=exists)
-    row_dest = tl.sort(tl.reshape(dest, ROWS, K_PAD), dim=1)
-    tl.store(inv_map_ptr + tl.reshape(slot, ROWS, K_PAD), row_dest, mask=tl.reshape(exists, ROWS, K_PAD))
+    if USE_INT32:
+        key = tl.where(local, expert, n_local).to(tl.int32)
+        packed = tl.sort((key << LANE_BITS) | lane.to(tl.int32))
+        s_key = packed >> LANE_BITS
+        s_lane = packed - (s_key << LANE_BITS)
+        s_local = s_key < n_local
+        shift = tl.load(shift_ptr + pid * E_PAD + s_key.to(tl.int64), mask=s_local, other=0).to(tl.int32)
+        s_dest = tl.where(s_local, shift + lane.to(tl.int32), n_valid.to(tl.int32))
+        s_row = pid * ROWS + (s_lane // K_PAD).to(tl.int64)
+        s_slot = s_row * TOP_K + (s_lane % K_PAD).to(tl.int64)
+        tl.store(sorted_token_ptr + s_dest.to(tl.int64), s_row, mask=s_local)
+        tl.store(sorted_weight_ptr + s_dest.to(tl.int64), tl.load(weights_ptr + s_slot, mask=s_local), mask=s_local)
+        tl.store(sorted_expert_ptr + s_dest.to(tl.int64), s_key.to(tl.int64), mask=s_local)
+        dest32 = tl.sort((s_lane << DEST_BITS) | s_dest) - (lane.to(tl.int32) << DEST_BITS)
+        tl.store(dest_ptr + slot, dest32, mask=exists)
+        row_dest = tl.sort(tl.reshape(dest32, ROWS, K_PAD), dim=1)
+        tl.store(inv_map_ptr + tl.reshape(slot, ROWS, K_PAD), row_dest.to(tl.int64), mask=tl.reshape(exists, ROWS, K_PAD))
+    else:
+        key = tl.where(local, expert, n_local).to(tl.int64)
+        packed = tl.sort((key << LANE_BITS) | lane.to(tl.int64))
+        s_key = packed >> LANE_BITS
+        s_lane = packed - (s_key << LANE_BITS)
+        s_local = s_key < n_local
+        shift = tl.load(shift_ptr + pid * E_PAD + s_key, mask=s_local, other=0).to(tl.int64)
+        s_dest = tl.where(s_local, shift + lane, n_valid)
+        s_row = pid * ROWS + s_lane // K_PAD
+        s_slot = s_row * TOP_K + s_lane % K_PAD
+        tl.store(sorted_token_ptr + s_dest, s_row, mask=s_local)
+        tl.store(sorted_weight_ptr + s_dest, tl.load(weights_ptr + s_slot, mask=s_local), mask=s_local)
+        tl.store(sorted_expert_ptr + s_dest, s_key, mask=s_local)
+        # Back in slot order by a sort on the lane (every lane distinct), then each row's sorted positions ascending, its
+        # non-local slots last as the sentinel n_valid.
+        dest = tl.sort((s_lane << 32) | s_dest) - (lane.to(tl.int64) << 32)
+        tl.store(dest_ptr + slot, dest.to(tl.int32), mask=exists)
+        row_dest = tl.sort(tl.reshape(dest, ROWS, K_PAD), dim=1)
+        tl.store(inv_map_ptr + tl.reshape(slot, ROWS, K_PAD), row_dest, mask=tl.reshape(exists, ROWS, K_PAD))
 
 
 class _CountingSort(torch.autograd.Function):
@@ -135,10 +156,17 @@ class _CountingSort(torch.autograd.Function):
         n_rows, top_k = experts.shape
         device = experts.device
         k_pad = triton.next_power_of_2(top_k)
-        rows = _BLOCK_SLOTS // k_pad
+        block_slots = max(_BLOCK_SLOTS, k_pad)
+        lane_bits = (block_slots - 1).bit_length()
+        rows = block_slots // k_pad
         e_pad = triton.next_power_of_2(num_local_experts)
         n_blocks = triton.cdiv(n_rows, rows)
         n_valid = n_rows * top_k if counts is None else sum(counts)
+        use_int32 = (
+            lane_bits <= 31 - _INT32_DEST_BITS
+            and n_valid < (1 << _INT32_DEST_BITS)
+            and num_local_experts < (1 << (31 - lane_bits))
+        )
         experts, weights = experts.contiguous(), weights.contiguous()
         hist = torch.empty((n_blocks, e_pad), dtype=torch.int32, device=device)
         shift = torch.empty_like(hist)
@@ -168,7 +196,9 @@ class _CountingSort(torch.autograd.Function):
             n_rows,
             num_local_experts,
             n_valid,
-            LANE_BITS=_LANE_BITS,
+            LANE_BITS=lane_bits,
+            USE_INT32=use_int32,
+            DEST_BITS=_INT32_DEST_BITS,
             **block,
         )
         ctx.save_for_backward(dest)

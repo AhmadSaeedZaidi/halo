@@ -163,6 +163,7 @@ def _glu_bwd_kernel(
     width,
     stride_gate,
     stride_up,
+    stride_dout,
     stride_dgate,
     stride_dup,
     alpha,
@@ -181,7 +182,7 @@ def _glu_bwd_kernel(
         mask = col_mask & (row < n_rows)
         gate = tl.load(gate_ptr + row * stride_gate + cols, mask=mask).to(tl.float32)
         up = tl.load(up_ptr + row * stride_up + cols, mask=mask).to(tl.float32)
-        dout = tl.load(dout_ptr + row * width + cols, mask=mask).to(tl.float32)
+        dout = tl.load(dout_ptr + row * stride_dout + cols, mask=mask).to(tl.float32)
         if ACTIVATION == 0:
             sigmoid = tl.sigmoid(gate)
             activated = gate * sigmoid
@@ -225,7 +226,19 @@ def _glu_forward(gate: torch.Tensor, up: torch.Tensor, combine: GluCombine) -> t
     n_rows, width = gate.shape
     out = torch.empty((n_rows, width), device=gate.device, dtype=gate.dtype)
     grid, tile = _glu_launch(n_rows, width)
-    _glu_fwd_kernel[grid](gate, up, out, n_rows, width, gate.stride(0), up.stride(0), **_kernel_args(combine), **tile)
+    _glu_fwd_kernel[grid](
+        gate,
+        up,
+        out,
+        n_rows,
+        width,
+        gate.stride(0),
+        up.stride(0),
+        **_kernel_args(combine),
+        **tile,
+        num_warps=8,
+        num_stages=2,
+    )
     return out
 
 
@@ -239,20 +252,24 @@ def _glu_backward(
 ) -> None:
     n_rows, width = gate.shape
     grid, tile = _glu_launch(n_rows, width)
+    grad_out_2d = _as_rows(grad_out)
     _glu_bwd_kernel[grid](
         gate,
         up,
-        grad_out.contiguous().view(n_rows, width),
+        grad_out_2d,
         dgate,
         dup,
         n_rows,
         width,
         gate.stride(0),
         up.stride(0),
+        grad_out_2d.stride(0),
         dgate.stride(0),
         dup.stride(0),
         **_kernel_args(combine),
         **tile,
+        num_warps=8,
+        num_stages=2,
     )
 
 

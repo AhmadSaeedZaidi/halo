@@ -175,7 +175,7 @@ def _online_softmax_tile(
 
     for vocab_start in range(0, weight.shape[0], VOCAB_TILE):
         vocab_end = min(vocab_start + VOCAB_TILE, weight.shape[0])
-        weight_chunk = weight[vocab_start:vocab_end].to(hidden_chunk.dtype)
+        weight_chunk = weight[vocab_start:vocab_end]
         raw = _tile_raw(hidden_chunk, weight_chunk, low_rank, factors, vocab_start, vocab_end)
         forward_tile, _ = _tile_functions(raw)
         max_old, sum_exp, sum_exp_z, target_logit = forward_tile(
@@ -203,6 +203,7 @@ def _logprobs_forward(
     n_rows = hidden.shape[0]
     inv_t = 1.0 / temperature
     bias = _tile_bias(bias)
+    weight_cast = weight if weight.dtype == hidden.dtype else weight.to(hidden.dtype)
     logprobs = torch.empty(targets.shape, device=hidden.device, dtype=torch.float32)
     log_z = torch.empty((n_rows,), device=hidden.device, dtype=torch.float32)
     entropy = torch.zeros((n_rows,), device=hidden.device, dtype=torch.float32)
@@ -211,7 +212,7 @@ def _logprobs_forward(
         seq_end = min(seq_start + SEQ_TILE, n_rows)
         target_logit, log_z_chunk, entropy_chunk = _online_softmax_tile(
             hidden[seq_start:seq_end],
-            weight,
+            weight_cast,
             _rows(targets, seq_start, seq_end),
             bias,
             inv_t,
@@ -258,6 +259,7 @@ def _logprobs_backward(
         for delta, flags in zip(low_rank, needs_low_rank, strict=True)
     ]
     grad_logprobs = grad_logprobs.to(torch.float32)
+    weight_cast = weight if weight.dtype == hidden.dtype else weight.to(hidden.dtype)
 
     for seq_start in range(0, n_rows, SEQ_TILE):
         seq_end = min(seq_start + SEQ_TILE, n_rows)
@@ -273,7 +275,7 @@ def _logprobs_backward(
         ]
         for vocab_start in range(0, vocab_size, VOCAB_TILE):
             vocab_end = min(vocab_start + VOCAB_TILE, vocab_size)
-            weight_chunk = weight[vocab_start:vocab_end].to(hidden_chunk.dtype)
+            weight_chunk = weight_cast[vocab_start:vocab_end]
             raw = _tile_raw(hidden_chunk, weight_chunk, low_rank, factors, vocab_start, vocab_end)
             _, backward_tile = _tile_functions(raw)
             grad_logits, grad_bias_tile = backward_tile(

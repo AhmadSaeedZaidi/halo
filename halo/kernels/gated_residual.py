@@ -73,6 +73,49 @@ def _norm_bwd_kernel(grad_ptr, x_ptr, weight_ptr, rstd_ptr, dx_ptr, streams, hid
         tl.store(dx_ptr + base + cols, dx.to(dx_ptr.dtype.element_ty), mask=in_col)
 
 
+@triton.jit(do_not_specialize=["n_rows", "rows_per_split"])
+def _norm_weight_grad_kernel(
+    grad_ptr,
+    x_ptr,
+    rstd_ptr,
+    partial_ptr,
+    n_rows,
+    streams,
+    hidden,
+    rows_per_split,
+    BLOCK_R: tl.constexpr,
+    BLOCK_C: tl.constexpr,
+):
+    """Deterministic split-row reduction for ``dweight[s, c] = sum_r grad[r, s, c] * x[r, s, c] * rstd[r, s]``."""
+    col_tiles = tl.cdiv(hidden, BLOCK_C)
+    pid_sc = tl.program_id(0)
+    split_id = tl.program_id(1)
+    stream = pid_sc // col_tiles
+    col_tile = pid_sc % col_tiles
+    cols = col_tile * BLOCK_C + tl.arange(0, BLOCK_C)
+    col_mask = cols < hidden
+
+    row_start = split_id.to(tl.int64) * rows_per_split
+    row_end = tl.minimum(row_start + rows_per_split, n_rows)
+    row_stride = streams.to(tl.int64) * hidden
+    stream_offset = stream.to(tl.int64) * hidden
+
+    acc = tl.zeros((BLOCK_C,), dtype=tl.float32)
+    r = row_start
+    while r < row_end:
+        rows = r + tl.arange(0, BLOCK_R)
+        row_mask = rows < row_end
+        rstd = tl.load(rstd_ptr + rows * streams + stream, mask=row_mask, other=0.0).to(tl.float32)
+        ptrs = rows[:, None] * row_stride + stream_offset + cols[None, :]
+        mask = row_mask[:, None] & col_mask[None, :]
+        grad = tl.load(grad_ptr + ptrs, mask=mask, other=0.0).to(tl.float32)
+        x = tl.load(x_ptr + ptrs, mask=mask, other=0.0).to(tl.float32)
+        acc += tl.sum(grad * x * rstd[:, None], axis=0)
+        r += BLOCK_R
+
+    tl.store(partial_ptr + split_id.to(tl.int64) * row_stride + stream_offset + cols, acc, mask=col_mask)
+
+
 @triton.jit
 def _mix_cells(streams, hidden, S_PAD: tl.constexpr, BLOCK: tl.constexpr):
     row = tl.program_id(0).to(tl.int64)
@@ -134,13 +177,27 @@ class _GroupedRMSNorm(torch.autograd.Function):
         _norm_bwd_kernel[(rstd.numel(),)](grad_out, x, weight, rstd, dx, streams, hidden, BLOCK=_block(hidden))
         dweight = None
         if ctx.needs_input_grad[1]:
-            dweight = torch.zeros(streams, hidden, device=x.device, dtype=torch.float32)
-            for start in range(0, x.shape[0], _WEIGHT_GRAD_ROWS):
-                stop = start + _WEIGHT_GRAD_ROWS
-                normalized = x[start:stop].float().view(-1, streams, hidden)
-                normalized = normalized * rstd[start * streams : stop * streams].view(-1, streams, 1)
-                dweight += (grad_out[start:stop].float().view(-1, streams, hidden) * normalized).sum(0)
-            dweight = dweight.reshape(weight.shape).to(weight.dtype)
+            n_rows = x.shape[0]
+            block_c = min(128, triton.next_power_of_2(hidden))
+            block_r = 64
+            split_r = min(32, triton.cdiv(n_rows, block_r)) if n_rows > block_r else 1
+            rows_per_split = triton.cdiv(n_rows, split_r)
+            partial = torch.empty((split_r, streams * hidden), device=x.device, dtype=torch.float32)
+            grid = (streams * triton.cdiv(hidden, block_c), split_r)
+            _norm_weight_grad_kernel[grid](
+                grad_out,
+                x,
+                rstd,
+                partial,
+                n_rows,
+                streams,
+                hidden,
+                rows_per_split,
+                BLOCK_R=block_r,
+                BLOCK_C=block_c,
+                num_warps=4,
+            )
+            dweight = (partial[0] if split_r == 1 else partial.sum(dim=0)).reshape(weight.shape).to(weight.dtype)
         return dx, dweight, None, None
 
 
