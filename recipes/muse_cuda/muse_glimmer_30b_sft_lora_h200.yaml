@@ -36,7 +36,7 @@ max_length: 4096
 packing: true
 eval_packing: false
 
-chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+chat_template: /outputs/jinja-templates/muse-glimmer-reasoning-effort.jinja
 force_chat_template: true
 assistant_message_template: "<|start|>assistant"
 

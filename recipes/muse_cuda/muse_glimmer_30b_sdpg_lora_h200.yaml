@@ -31,7 +31,7 @@ warmup_steps: 5
 max_length: 8192
 seed: 42
 
-chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+chat_template: /outputs/jinja-templates/muse-glimmer-reasoning-effort.jinja
 force_chat_template: true
 assistant_message_template: "<|start|>assistant"
 
