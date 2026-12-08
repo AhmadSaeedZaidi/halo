@@ -34,3 +34,10 @@ def test_fake_quant_triton_caps_elements_per_program() -> None:
     """Per-program tile size BPP * BLOCK must stay <= 4096 to avoid register spilling."""
     src = (REPO_ROOT / "halo" / "kernels" / "lowp" / "fake_quant_triton.py").read_text(encoding="utf-8")
     assert "min(_BPP, 4096 // block_size)" in src
+
+
+def test_deepgemm_layout_memo_hits_with_int64_offs() -> None:
+    """Passing int64 offs directly preserves _Memo cache hits without allocating offs.to(int32)."""
+    src = (REPO_ROOT / "halo" / "kernels" / "lowp" / "deepgemm.py").read_text(encoding="utf-8")
+    assert "_DeepGEMMGroupedFn.apply(x, w, offs, fmt, fp8_backward, weight_cacheable)" in src
+    assert "offs if offs.dtype == torch.int32 else offs.to(torch.int32)" in src

@@ -415,7 +415,12 @@ class _DeepGEMMGroupedFn(torch.autograd.Function):
                 grad_w = _fp8_wgrad(x_op, grad_output, ctx.layout, w.dtype)
         else:
             grad_x, grad_w = grouped_mm_grads(
-                x.to(torch.bfloat16), w.to(torch.bfloat16), grad_output.to(torch.bfloat16), offs, needs_x, needs_w
+                x.to(torch.bfloat16),
+                w.to(torch.bfloat16),
+                grad_output.to(torch.bfloat16),
+                offs if offs.dtype == torch.int32 else offs.to(torch.int32),
+                needs_x,
+                needs_w,
             )
         if grad_x is not None:
             grad_x = grad_x.to(x.dtype)
@@ -440,4 +445,6 @@ def deepgemm_grouped_gemm(x, w, *, offs, lowp: LowpSpec, weight_cacheable: bool 
     # ``LowpSpec.validate``.
     if fmt not in DEEPGEMM_FORMATS:
         raise ValueError(f"deepgemm_grouped_gemm takes {DEEPGEMM_FORMATS}, got {fmt!r}.")
-    return _DeepGEMMGroupedFn.apply(x, w, offs.to(torch.int32), fmt, fp8_backward, weight_cacheable)
+    # Pass ``offs`` directly without eagerly allocating ``offs.to(torch.int32)`` so ``_layouts`` memoization
+    # hits across gate/up/down projections sharing the same int64 ``offs`` tensor.
+    return _DeepGEMMGroupedFn.apply(x, w, offs, fmt, fp8_backward, weight_cacheable)
