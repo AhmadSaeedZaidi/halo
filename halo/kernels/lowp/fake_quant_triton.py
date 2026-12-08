@@ -201,13 +201,14 @@ def fake_quant_triton(
         return torch.empty_like(t, dtype=out_dtype)
     out = torch.empty_like(t, dtype=out_dtype)
     n_blocks = t.numel() // block_size
-    grid = (triton.cdiv(n_blocks, _BPP),)
+    bpp = max(1, min(_BPP, 4096 // block_size))
+    grid = (triton.cdiv(n_blocks, bpp),)
     if scale_max is None:
-        kernel[grid](t, out, n_blocks, BPP=_BPP, BLOCK=block_size, FMAX=format_max, TINY=amax_floor)
+        kernel[grid](t, out, n_blocks, BPP=bpp, BLOCK=block_size, FMAX=format_max, TINY=amax_floor)
         return out
     amax_bits = torch.zeros(1, dtype=torch.int32, device=t.device)
     tensor_abs_max_bits_kernel[(triton.cdiv(t.numel(), _AMAX_CHUNK),)](t, amax_bits, t.numel(), CHUNK=_AMAX_CHUNK)
     kernel[grid](
-        t, out, amax_bits, n_blocks, BPP=_BPP, BLOCK=block_size, FMAX=format_max, TINY=amax_floor, SMAX=scale_max
+        t, out, amax_bits, n_blocks, BPP=bpp, BLOCK=block_size, FMAX=format_max, TINY=amax_floor, SMAX=scale_max
     )
     return out

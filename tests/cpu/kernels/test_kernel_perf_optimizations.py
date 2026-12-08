@@ -28,3 +28,9 @@ def test_fused_glu_launch_scales_block_m_for_narrow_widths() -> None:
         _, meta_2048 = _glu_launch(4096, 2048)
         assert meta_2048["BLOCK_M"] == 512
         assert meta_2048["ROWS"] == 8
+
+
+def test_fake_quant_triton_caps_elements_per_program() -> None:
+    """Per-program tile size BPP * BLOCK must stay <= 4096 to avoid register spilling."""
+    src = (REPO_ROOT / "halo" / "kernels" / "lowp" / "fake_quant_triton.py").read_text(encoding="utf-8")
+    assert "min(_BPP, 4096 // block_size)" in src
