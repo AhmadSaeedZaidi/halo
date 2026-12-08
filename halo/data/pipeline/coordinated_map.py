@@ -520,11 +520,30 @@ def coordinated_map_and_filter(
     return filtered
 
 
+def _compact_packed_table(table: pa.Table) -> pa.Table:
+    """Narrow ``list<int64>`` packed columns (``input_ids``, ``seq_lengths``) to ``list<int32>`` to halve Arrow
+    serialization and disk readback; ``digest_rows`` normalizes storage widths to int64."""
+    arrays = []
+    fields = []
+    changed = False
+    for field, col in zip(table.schema, table.columns, strict=True):
+        if field.name in ("input_ids", "seq_lengths") and pa.types.is_list(field.type) and field.type.value_type == pa.int64():
+            target_type = pa.list_(pa.int32())
+            arrays.append(col.cast(target_type))
+            fields.append(pa.field(field.name, target_type, nullable=field.nullable))
+            changed = True
+        else:
+            arrays.append(col)
+            fields.append(field)
+    return pa.Table.from_arrays(arrays, schema=pa.schema(fields)) if changed else table
+
+
 def _pack_batches(batch_starts: pa.Table, rows: Dataset, seq_length: int, strategy: str) -> pa.Table:
     """Packed rows of each ``_PACK_BATCH_ROWS``-row batch from a ``batch_start``, packed alone as in TRL's map."""
     packer = _TRL_PACKERS[strategy]
     starts = batch_starts.column("batch_start").to_pylist()
-    return pa.concat_tables([packer(rows[start : start + _PACK_BATCH_ROWS], seq_length) for start in starts])
+    table = pa.concat_tables([packer(rows[start : start + _PACK_BATCH_ROWS], seq_length) for start in starts])
+    return _compact_packed_table(table)
 
 
 def coordinated_pack(

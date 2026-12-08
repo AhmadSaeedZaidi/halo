@@ -180,3 +180,62 @@ def build_text_row_processor(
         return {"input_ids": ids, "attention_mask": [1] * len(ids)}
 
     return process_row
+
+
+def build_batched_text_row_processor(
+    tokenizer: PreTrainedTokenizer,
+    max_length: int,
+    text_field: str = "text",
+    append_eos: bool = True,
+    truncate: bool = True,
+    include_attention_mask: bool = True,
+    drop_rejected: bool = False,
+) -> Callable[[dict[str, list[Any]]], dict[str, list[Any]]]:
+    """Batched equivalent of :func:`build_text_row_processor`: invokes the tokenizer once per batch instead of
+    constructing a ``BatchEncoding`` per row, optionally omits ``attention_mask`` when packing drops it anyway, and
+    optionally filters empty/non-string rows in-place to avoid a second full-dataset filter pass."""
+    eos_id = tokenizer.eos_token_id
+    add_eos = append_eos and eos_id is not None
+    cap = (max_length - 1 if add_eos else max_length) if truncate else None
+
+    def process_batch(batch: dict[str, list[Any]]) -> dict[str, list[Any]]:
+        texts = batch[text_field]
+        valid_indices: list[int] = []
+        valid_texts: list[str] = []
+        for idx, text in enumerate(texts):
+            if isinstance(text, str) and text:
+                valid_indices.append(idx)
+                valid_texts.append(text)
+
+        encoded: list[list[int]] = []
+        if valid_texts:
+            raw_ids = tokenizer(
+                valid_texts,
+                add_special_tokens=False,
+                truncation=False,
+                return_attention_mask=False,
+            )["input_ids"]
+            for ids in raw_ids:
+                if cap is not None and len(ids) > cap:
+                    ids = ids[:cap]
+                if add_eos:
+                    ids = [*ids, eos_id]
+                encoded.append(ids)
+
+        if drop_rejected:
+            if not include_attention_mask:
+                return {"input_ids": encoded}
+            return {"input_ids": encoded, "attention_mask": [[1] * len(ids) for ids in encoded]}
+
+        n = len(texts)
+        out_ids: list[list[int]] = [[0]] * n
+        out_mask: list[list[int]] = [[0]] * n
+        for idx, ids in zip(valid_indices, encoded, strict=True):
+            out_ids[idx] = ids
+            if include_attention_mask:
+                out_mask[idx] = [1] * len(ids)
+        if not include_attention_mask:
+            return {"input_ids": out_ids}
+        return {"input_ids": out_ids, "attention_mask": out_mask}
+
+    return process_batch
