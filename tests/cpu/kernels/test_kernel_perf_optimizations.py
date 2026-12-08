@@ -1,0 +1,30 @@
+"""Regression & unit tests for Halo kernel performance optimizations."""
+
+from __future__ import annotations
+
+import importlib.util
+import pathlib
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
+HAS_TRITON = importlib.util.find_spec("triton") is not None
+
+
+def test_fused_glu_launch_scales_block_m_for_narrow_widths() -> None:
+    """Narrow expert widths should shrink BLOCK_M and grow ROWS to avoid wasted lanes."""
+    src = (REPO_ROOT / "halo" / "kernels" / "fused_glu.py").read_text(encoding="utf-8")
+    assert "triton.next_power_of_2(max(width, 64))" in src
+    if HAS_TRITON:
+        from halo.kernels.fused_glu import _glu_launch  # noqa: PLC0415
+
+        grid_256, meta_256 = _glu_launch(4096, 256)
+        assert meta_256["BLOCK_M"] == 256
+        assert meta_256["ROWS"] == 16
+        assert grid_256 == (256, 1)
+
+        _, meta_1024 = _glu_launch(4096, 1024)
+        assert meta_1024["BLOCK_M"] == 1024
+        assert meta_1024["ROWS"] == 4
+
+        _, meta_2048 = _glu_launch(4096, 2048)
+        assert meta_2048["BLOCK_M"] == 512
+        assert meta_2048["ROWS"] == 8

@@ -89,8 +89,12 @@ def silu_then_clamp_mul_eager(gate: torch.Tensor, up: torch.Tensor, limit: float
 
 def _glu_launch(n_rows: int, width: int) -> tuple[tuple[int, int], dict]:
     """Keyed on the width alone, so the EP layer's small-token warmup compiles the binary a full dispatch runs. Tuned
-    on the Gemma 4 and Qwen/GLM expert widths."""
-    block_m, rows = (1024, 4) if width <= 1024 else (512, 8)
+    on the Gemma 4 and Qwen/GLM expert widths, and scaled down for narrow widths so lanes are not wasted."""
+    if width <= 1024:
+        block_m = min(1024, triton.next_power_of_2(max(width, 64)))
+        rows = min(16, 4096 // block_m)
+    else:
+        block_m, rows = 512, 8
     return (triton.cdiv(n_rows, rows), triton.cdiv(width, block_m)), {"BLOCK_M": block_m, "ROWS": rows}
 
 
