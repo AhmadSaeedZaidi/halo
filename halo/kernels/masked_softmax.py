@@ -40,7 +40,8 @@ def _softmax_backward_kernel(
         tl.store(probs_ptr + offsets, probs, mask=mask)
     if d_scores_ptr is not None:
         upstream = tl.load(upstream_ptr + offsets, mask=mask)
-        tl.store(d_scores_ptr + offsets, probs * (upstream - tl.load(delta_ptr + row)) * scale, mask=mask)
+        d_scores = tl.where(allowed > 0, probs * (upstream - tl.load(delta_ptr + row)) * scale, 0.0)
+        tl.store(d_scores_ptr + offsets, d_scores, mask=mask)
 
 
 def masked_softmax_backward(

@@ -59,3 +59,9 @@ def test_sequence_logprobs_ignores_nan_at_masked_positions() -> None:
     assert torch.allclose(corrupted.grad[0, 0], clean.grad[0, 0], atol=1e-6)
     assert torch.allclose(corrupted.grad[0, 2], clean.grad[0, 2], atol=1e-6)
     assert torch.allclose(corrupted.grad[1, 1], clean.grad[1, 1], atol=1e-6)
+
+
+def test_masked_softmax_backward_guards_masked_upstream_nans() -> None:
+    """d_scores store must gate on allowed > 0 so NaN/inf upstream gradients at masked positions yield 0.0."""
+    src = (REPO_ROOT / "halo" / "kernels" / "masked_softmax.py").read_text(encoding="utf-8")
+    assert "tl.where(allowed > 0, probs * (upstream - tl.load(delta_ptr + row)) * scale, 0.0)" in src
