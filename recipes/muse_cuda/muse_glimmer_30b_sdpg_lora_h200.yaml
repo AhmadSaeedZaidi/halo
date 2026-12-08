@@ -1,0 +1,44 @@
+# Stage 2: Muse-Glimmer-30B SDPG-OPD Self-Distillation on 1x H200 (141 GB) via Hugging Face Jobs
+# Launch:
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/distillation/self_distill.py recipes/muse_cuda/muse_glimmer_30b_sdpg_lora_h200.yaml --report_to=none
+
+model_name_or_path: /outputs/merged/muse-glimmer-30b-cuda-sft-v1
+use_liger_kernel: false
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+dataset:
+  - /outputs/datasets/muse_cuda_sdpg.jsonl
+conversation_field: messages
+test_size: 0.05
+
+sdpg_loss: reverse_kl
+sdpg_beta_warmup_steps: 15
+sdpg_beta_decay_steps: 60
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+num_train_epochs: 1.0
+gradient_accumulation_steps: 8
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.5e-05
+lr_scheduler_type: cosine
+warmup_steps: 5
+max_length: 8192
+seed: 42
+
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true
+assistant_message_template: "<|start|>assistant"
+
+output_dir: /outputs/checkpoints/muse-glimmer-30b-cuda-sdpg-v1
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+report_to: none
