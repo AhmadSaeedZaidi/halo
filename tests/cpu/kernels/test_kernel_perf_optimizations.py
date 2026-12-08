@@ -47,3 +47,9 @@ def test_block_sparse_warmup_covers_int64_indices() -> None:
     """Load-time warm-up must cover torch.int64 in addition to int16 and int32."""
     src = (REPO_ROOT / "halo" / "kernels" / "block_sparse_attention.py").read_text(encoding="utf-8")
     assert "for index_dtype in (torch.int16, torch.int32, torch.int64):" in src
+
+
+def test_hub_kernel_dispatch_scans_kwargs_for_device() -> None:
+    """device_aware wrapper must inspect kwargs tensors when positional args have none."""
+    src = (REPO_ROOT / "halo" / "kernels" / "hub_kernel_dispatch.py").read_text(encoding="utf-8")
+    assert "kwargs.values()" in src
