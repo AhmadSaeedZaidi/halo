@@ -1,0 +1,49 @@
+# Stage 3: Inkling-2-Mini Verifier-Grounded Offline GRPO (DAPO) on 1x H200 (141 GB)
+# Trained on Modal 4-Gate + ncu.2025 verified rollout tuples (`prompt`, `completions`, `rewards`)
+# collected from the Stage 2 SDPG checkpoint on zero-contamination CUDA/Triton tasks.
+# Launch:
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py recipes/inkling_cuda/inkling2_mini_offline_grpo_h200.yaml --report_to=none
+
+model_name_or_path: /outputs/merged/inkling2-mini-cuda-sdpg-v1
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+  - /outputs/datasets/inkling_cuda_offline_grpo_r1.jsonl
+test_size: 0.05
+
+loss_type: dapo
+initial_min_log_prob: -0.5
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 5.0e-06
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 5
+num_train_epochs: 1.0
+max_prompt_length: 2048
+max_completion_length: 4096
+seed: 42
+
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+
+output_dir: /outputs/checkpoints/inkling2-mini-cuda-grpo-v1
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+report_to: none

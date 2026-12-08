@@ -1,0 +1,44 @@
+# Stage 1: Inkling-2-Mini LoRA SFT on 1x H200 (141 GB) via Hugging Face Jobs
+# Curriculum: Stage A (CUDA/Triton syntax & idioms) + Stage B (repo call-graph tree reasoning)
+#           + Stage C (profiler-driven ncu.2025 recursive improvement & rollback trajectories)
+# Launch inside public.ecr.aws/whitecircle/halo:hopper-1.3.0:
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py recipes/inkling_cuda/inkling2_mini_sft_lora_h200.yaml --report_to=none
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+  - /outputs/datasets/inkling_cuda_sft_merged.jsonl
+conversation_field: messages
+assistant_message_template: "<|message_model|>"
+test_size: 0.05
+dataset_num_proc: 8
+
+packing: true
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 10
+num_train_epochs: 3.0
+seed: 42
+
+output_dir: /outputs/checkpoints/inkling2-mini-cuda-sft-v1
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+report_to: none
