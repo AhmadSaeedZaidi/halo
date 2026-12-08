@@ -23,7 +23,7 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: "ft-mistral"
+track: "ft-hf"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
@@ -31,7 +31,7 @@ track: "ft-mistral"
 partner_tracks: [modal, nebius, openrouter, firecrawl, white-circle, lovable]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "TrafficSeek Ministral-3-8B: Counterfactual BeamNG + Vision-SMPO Traffic Violation VLM"
+title: "TrafficSeek Qwen3.5-4B: Counterfactual BeamNG + Vision-SMPO + SDPG-OPD Traffic Violation VLM"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
 description: ""
