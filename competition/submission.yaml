@@ -34,7 +34,7 @@ partner_tracks: [modal, nebius, openrouter, firecrawl, white-circle, lovable]
 title: "TrafficSeek Ministral-3-8B: Counterfactual BeamNG + Vision-SMPO Traffic Violation VLM"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Post-trained mistralai/Ministral-3-8B-Instruct-2512-BF16 with Halo using BF16 LoRA VLM SFT followed by Vision-SMPO preference optimization on counterfactual BeamNG physics-verified crash/near-miss pairs and real-world YouTube dashcam traffic violation datasets, improving BeamNG Contact F1 from 0.174 to 0.722 (+0.548), Counterfactual Pair Consistency from 8.8% to 35.3% (47.1% SFT), YouTube NFR-SAFE-1 compliance from 54.7% to 100.0%, YouTube Violation Macro-F1 from 0.225 to 0.385, YouTube False-Positive Accuracy from 35.8% to 82.1%, and DrivingVQA accuracy from 45.0% to 51.5% (52.5% SFT)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "b33183caa566f75af85d7d9d71b53f28ac91bd47"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: "recipes/trafficseek/ministral3_8b_sft_vlm_lora.yaml"        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  command: "python recipes/trafficseek/eval_trafficseek.py --model mistralai/Ministral-3-8B-Instruct-2512-BF16 --seed 42"
+  config: "recipes/trafficseek/ministral3_8b_sft_vlm_lora.yaml"
+  gpus: 1
+  hardware: "H100"
+  minutes: 15
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,21 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  metric: "BeamNG Contact F1"
+  unit: "F1"
+  baseline: 0.1739
+  value: 0.7218
+  repeats: 1
+  seed: 42
+  conditions: "114 BeamNG counterfactual clips (34 matched crash/near-miss pairs), 106 YouTube dashcam clips, 200 DrivingVQA items; greedy/low-temp VLM eval, seed=42; 2-stage ablation: Base -> SFT v4 -> SMPO v4."
+  points:
+    - {label: "BeamNG Contact F1 (n=114)", baseline: 0.1739, value: 0.7218}
+    - {label: "BeamNG Contact Accuracy (n=114)", baseline: 0.5000, value: 0.6754}
+    - {label: "BeamNG Counterfactual Pair Consistency (n=34)", baseline: 0.0882, value: 0.3529}
+    - {label: "YouTube NFR-SAFE-1 JSON/Rule Compliance (n=106)", baseline: 0.5472, value: 1.0000}
+    - {label: "YouTube Violation Macro-F1 (n=106)", baseline: 0.2254, value: 0.3854}
+    - {label: "YouTube False-Positive Accuracy (n=106)", baseline: 0.3585, value: 0.8208}
+    - {label: "DrivingVQA Out-of-Domain Accuracy (n=200)", baseline: 0.4500, value: 0.5150}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,17 +105,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
+  checkpoint: ""        # Pending HF Hub upload from Modal volume halo-runs/merged/ministral3_8b_smpo_v4
+  recipe: "recipes/trafficseek/ministral3_8b_sft_vlm_lora.yaml"
+  command: "whitehalo launch --config recipes/trafficseek/ministral3_8b_sft_vlm_lora.yaml --report_to=none"
+  dataset: ""           # Pending HF Hub public dataset upload
+  dataset_code: "recipes/trafficseek/eval_trafficseek.py"
+  generated_with: ["BeamNG.tech: physics-verified counterfactual simulator", "OpenRouter: teacher verification"]
+  eval_command: "python recipes/trafficseek/eval_trafficseek.py --model mistralai/Ministral-3-8B-Instruct-2512-BF16 --seed 42"
+  eval_data: ""         # Pending HF Hub public eval dataset upload
+  post: ""              # Pending final X post URL
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -157,8 +158,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
 agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: "Full 2-stage ablation verified on Modal halo-runs (seed=42): Base -> SFT v4 (BeamNG F1 0.6981, Counterfactual 47.1%, YT NFR-SAFE-1 100.0%, YT Macro-F1 0.3369, DrivingVQA 52.5%) -> SMPO v4 (BeamNG F1 0.7218, YT NFR-SAFE-1 100.0%, YT Macro-F1 0.3854, YT FP Acc 82.1%, DrivingVQA 51.5%)."
+limitations: "Single-seed (seed=42) evaluation recorded so far; 3-seed rerun and public HF Hub checkpoint/dataset publication required before final_review: true."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
