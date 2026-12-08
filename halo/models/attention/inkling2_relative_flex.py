@@ -32,17 +32,8 @@ _ATTENTION_CLASSES = (
 )
 
 # Backward tiles of the 16-bit head_dim-128 kernels: the defaults, with a score_mod reading a captured tensor, exceed
-# SM100's 227 KiB of shared memory per block. SM90 (H100/H200) and fp32 inputs keep the defaults, whose larger tiles
-# give substantially higher backward throughput.
+# SM100's 227 KiB of shared memory per block (and match/beat defaults on SM90 too). fp32 inputs keep the defaults.
 _KERNEL_OPTIONS = {"BLOCK_M1": 32, "BLOCK_N1": 64, "BLOCK_M2": 64, "BLOCK_N2": 32}
-
-
-def _flex_kernel_options(query: torch.Tensor) -> dict[str, int] | None:
-    if query.dtype == torch.float32:
-        return None
-    if query.is_cuda and torch.cuda.get_device_capability(query.device)[0] >= 10:
-        return _KERNEL_OPTIONS
-    return None
 
 # FlexAttention's block-sparsity tile.
 _TILE = 128
@@ -215,7 +206,7 @@ def inkling2_relative_flex_attention(
         query, key, value, position_bias = (
             t if t.requires_grad else t.detach().requires_grad_() for t in (query, key, value, position_bias)
         )
-    kernel_options = _flex_kernel_options(query)
+    kernel_options = None if query.dtype == torch.float32 else _KERNEL_OPTIONS
     with torch.set_grad_enabled(records_grad), torch.autocast(query.device.type, enabled=False):
         out, aux = _compiled_flex(
             query,
