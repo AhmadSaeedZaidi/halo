@@ -41,3 +41,9 @@ def test_deepgemm_layout_memo_hits_with_int64_offs() -> None:
     src = (REPO_ROOT / "halo" / "kernels" / "lowp" / "deepgemm.py").read_text(encoding="utf-8")
     assert "_DeepGEMMGroupedFn.apply(x, w, offs, fmt, fp8_backward, weight_cacheable)" in src
     assert "offs if offs.dtype == torch.int32 else offs.to(torch.int32)" in src
+
+
+def test_block_sparse_warmup_covers_int64_indices() -> None:
+    """Load-time warm-up must cover torch.int64 in addition to int16 and int32."""
+    src = (REPO_ROOT / "halo" / "kernels" / "block_sparse_attention.py").read_text(encoding="utf-8")
+    assert "for index_dtype in (torch.int16, torch.int32, torch.int64):" in src

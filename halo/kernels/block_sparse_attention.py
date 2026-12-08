@@ -430,7 +430,7 @@ def warm_block_sparse_kernels(
     length = 2 * ratio + 1
     shape = (1, heads, length, head_dim), (1, kv_heads, length, head_dim)
     spans = torch.tensor([[[0, t + 1] for t in range(length)]], dtype=torch.int32, device=device)
-    for index_dtype in (torch.int16, torch.int32):
+    for index_dtype in (torch.int16, torch.int32, torch.int64):
         _compiled_variants.add(variant_key(dtype, device, head_dim, heads // kv_heads, ratio, index_dtype))
         blocks = torch.zeros(1, length, 1, dtype=index_dtype, device=device)
         query, key, value = (
