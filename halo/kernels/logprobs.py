@@ -121,7 +121,7 @@ def token_logprobs(logits: torch.Tensor, labels: torch.Tensor) -> tuple[torch.Te
 
 def sequence_logprobs(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
     logps, mask = token_logprobs(logits, labels)
-    return (logps * mask).sum(dim=-1)
+    return logps.masked_fill(~mask, 0.0).sum(dim=-1)
 
 
 def loss_token_counts_per_row(labels: torch.Tensor) -> torch.Tensor:

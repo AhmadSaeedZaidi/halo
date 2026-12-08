@@ -26,3 +26,36 @@ def test_ensure_fa4_kernel_cache_env_overrides_blank_env_vars(monkeypatch) -> No
     monkeypatch.setenv("FLASH_ATTENTION_CUTE_DSL_CACHE_ENABLED", "0")
     ensure_fa4_kernel_cache_env()
     assert os.environ["FLASH_ATTENTION_CUTE_DSL_CACHE_ENABLED"] == "0"
+
+
+def test_sequence_logprobs_ignores_nan_at_masked_positions() -> None:
+    """NaN logits at LABEL_IGNORE_INDEX positions must not poison sequence_logprobs or its gradients."""
+    import torch  # noqa: PLC0415
+
+    from halo.kernels.logprobs import LABEL_IGNORE_INDEX, sequence_logprobs  # noqa: PLC0415
+
+    torch.manual_seed(0)
+    logits = torch.randn(2, 5, 8, requires_grad=True)
+    labels = torch.tensor([[1, 2, LABEL_IGNORE_INDEX, 3, 4], [0, LABEL_IGNORE_INDEX, 1, 2, LABEL_IGNORE_INDEX]])
+
+    # Inject NaN into a logit position whose next-token target is LABEL_IGNORE_INDEX (pos 1 for row 0, pos 0 for row 1).
+    corrupted = logits.detach().clone()
+    corrupted[0, 1, :] = float("nan")
+    corrupted[1, 0, :] = float("nan")
+    corrupted.requires_grad_(True)
+
+    # Compare against clean logits where ignored positions have arbitrary finite values.
+    clean = logits.detach().clone().requires_grad_(True)
+    seq_lp_clean = sequence_logprobs(clean, labels)
+    seq_lp_clean.sum().backward()
+
+    seq_lp = sequence_logprobs(corrupted, labels)
+    assert torch.isfinite(seq_lp).all()
+    assert torch.allclose(seq_lp, seq_lp_clean, atol=1e-6)
+
+    seq_lp.sum().backward()
+    assert corrupted.grad is not None
+    assert clean.grad is not None
+    assert torch.allclose(corrupted.grad[0, 0], clean.grad[0, 0], atol=1e-6)
+    assert torch.allclose(corrupted.grad[0, 2], clean.grad[0, 2], atol=1e-6)
+    assert torch.allclose(corrupted.grad[1, 1], clean.grad[1, 1], atol=1e-6)
