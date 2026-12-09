@@ -1,0 +1,246 @@
+{
+  "gpu": "NVIDIA H200",
+  "capability": [
+    9,
+    0
+  ],
+  "kernels": {
+    "flex_b1_s4096": {
+      "base_ms": 3.5531200408935546,
+      "opt_ms": 3.6654815673828125,
+      "speedup": 0.9693460396884536,
+      "diffs": {
+        "out": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dq": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dk": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dv": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dpb": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "flex_b4_s1024": {
+      "base_ms": 4.178887939453125,
+      "opt_ms": 3.2477935791015624,
+      "speedup": 1.2866852026381341,
+      "diffs": {
+        "out": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dq": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dk": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dv": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dpb": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "gated_rms_norm": {
+      "base_ms": 1.0859371185302735,
+      "opt_ms": 0.27187519073486327,
+      "speedup": 3.994248668276965,
+      "diffs": {
+        "out": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dx": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dw": {
+          "max_abs": 0.5,
+          "rel": 0.0012690355329627147,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "moe_route_sort": {
+      "base_ms": 0.18308720588684083,
+      "opt_ms": 0.21500880718231202,
+      "speedup": 0.8515335175623575,
+      "diffs": {
+        "st": {
+          "exact": true,
+          "max_abs": 0.0
+        },
+        "sw": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "se": {
+          "exact": true,
+          "max_abs": 0.0
+        },
+        "offs": {
+          "exact": true,
+          "max_abs": 0.0
+        },
+        "inv": {
+          "exact": true,
+          "max_abs": 0.0
+        },
+        "dw": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "moe_permute": {
+      "base_ms": 0.382313601175944,
+      "opt_ms": 0.43760318756103517,
+      "speedup": 0.8736536022663692,
+      "diffs": {
+        "out": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "de": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dw": {
+          "max_abs": 3.0517578125e-05,
+          "rel": 1.2816189820561858e-07,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "fused_glu": {
+      "base_ms": 0.2032042662302653,
+      "opt_ms": 0.25061972935994464,
+      "speedup": 0.8108071409590408,
+      "diffs": {
+        "out": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dg": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "divergences_reverse_kl": {
+      "base_ms": 32.459676106770836,
+      "opt_ms": 8.185072835286459,
+      "speedup": 3.9657162202436065,
+      "diffs": {
+        "loss": {
+          "max_abs": 5.7220458984375e-06,
+          "rel": 6.317938334290402e-06,
+          "has_nan_or_inf": false
+        },
+        "ds": {
+          "max_abs": 7.62939453125e-06,
+          "rel": 0.0026177920649413213,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "divergences_forward_kl": {
+      "base_ms": 30.767254638671876,
+      "opt_ms": 8.210308329264324,
+      "speedup": 3.7473933261442745,
+      "diffs": {
+        "loss": {
+          "max_abs": 5.9604644775390625e-06,
+          "rel": 6.561533762415476e-06,
+          "has_nan_or_inf": false
+        },
+        "ds": {
+          "max_abs": 1.52587890625e-05,
+          "rel": 0.005181329556289441,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "divergences_neginf_edge": {
+      "base_ms": null,
+      "opt_ms": null,
+      "speedup": null,
+      "diffs": {
+        "loss": {
+          "max_abs": 1.5497207641601562e-06,
+          "rel": 1.5158514774352869e-06,
+          "has_nan_or_inf": false
+        },
+        "ds": {
+          "max_abs": 9.5367431640625e-07,
+          "rel": 6.510412222225256e-05,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    },
+    "head_logprobs": {
+      "base_ms": 20.603759765625,
+      "opt_ms": 19.959939575195314,
+      "speedup": 1.0322556182098757,
+      "diffs": {
+        "lp": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        },
+        "dh": {
+          "max_abs": 0.0,
+          "rel": 0.0,
+          "has_nan_or_inf": false
+        }
+      },
+      "pass": true
+    }
+  },
+  "all_pass": true
+}
