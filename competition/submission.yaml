@@ -10,7 +10,7 @@ base_commit: "b33183caa566f75af85d7d9d71b53f28ac91bd47"
 
 # 2. How we run it
 run:
-  command: "python scripts/training/sft/sft.py recipes/muse_cuda/muse_glimmer_30b_sft_lora_h200.yaml --report_to=none"
+  command: "python scripts/training/sft.py recipes/muse_cuda/muse_glimmer_30b_sft_lora_h200.yaml --report_to=none"
   config: "recipes/muse_cuda/muse_glimmer_30b_sft_lora_h200.yaml"
   gpus: 1
   hardware: "H200"
@@ -49,7 +49,7 @@ optimization:
 finetune:
   checkpoint: "Rolaficus/halo-runs"
   recipe: "recipes/muse_cuda/muse_glimmer_30b_sdpg_lora_h200.yaml"
-  command: "python scripts/training/sdpg/self_distill.py recipes/muse_cuda/muse_glimmer_30b_sdpg_lora_h200.yaml --report_to=none"
+  command: "python scripts/training/distillation/self_distill.py recipes/muse_cuda/muse_glimmer_30b_sdpg_lora_h200.yaml --report_to=none"
   dataset: "Rolaficus/halo-runs"
   dataset_code: "recipes/muse_cuda/launch_hf_job.py"
   generated_with:
