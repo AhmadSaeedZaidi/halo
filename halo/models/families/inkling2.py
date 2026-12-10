@@ -10,6 +10,9 @@ import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import triton
+import triton.language as tl
+from triton.language.extra.libdevice import tanh as tl_tanh
 import transformers.models.inkling2.modeling_inkling2 as inkling2_modeling
 import transformers.models.inkling2_loop.modeling_inkling2_loop as inkling2_loop_modeling
 
@@ -31,6 +34,13 @@ UPSTREAM_MESSAGE_ATTENTION_RESIDUAL_FORWARD = inkling2_loop_modeling.Inkling2Loo
 # whether a row restarts.
 _CROSSING_TAPS_ATTR = "_inkling2_crossing_taps"
 _RESTARTS_ATTR = "_inkling2_restarts"
+
+
+def _unweighted_rms_norm_forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
+    """Fused CUDA ``F.rms_norm`` for ``Inkling2[Loop]UnweightedRMSNorm`` (no weight parameter), eliminating the eager
+    ``pow(2)`` + ``mean`` + ``rsqrt`` + ``mul`` kernel sequence."""
+    eps = getattr(self, "variance_epsilon", getattr(self, "eps", 1e-6))
+    return F.rms_norm(hidden_states, (hidden_states.shape[-1],), weight=None, eps=eps)
 
 
 def _router_forward(self, hidden_states: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -66,15 +76,109 @@ def _gate_projection(linear: nn.Module, inputs: torch.Tensor) -> torch.Tensor:
     return linear(inputs.to(linear.weight.dtype)).float()
 
 
+@triton.jit(do_not_specialize=["n_elements"])
+def _message_gate_combine_fwd_kernel(
+    fg_ptr,
+    mg_ptr,
+    h_ptr,
+    m_ptr,
+    out_ptr,
+    n_elements,
+    BLOCK_SIZE: tl.constexpr,
+):
+    pid = tl.program_id(0).to(tl.int64)
+    offs = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+    mask = offs < n_elements
+    fg = tl.load(fg_ptr + offs, mask=mask).to(tl.float32)
+    mg = tl.load(mg_ptr + offs, mask=mask).to(tl.float32)
+    h = tl.load(h_ptr + offs, mask=mask).to(tl.float32)
+    m = tl.load(m_ptr + offs, mask=mask).to(tl.float32)
+    out = (1.0 - tl_tanh(fg)) * h + tl_tanh(mg) * m
+    tl.store(out_ptr + offs, out, mask=mask)
+
+
+@triton.jit(do_not_specialize=["n_elements"])
+def _message_gate_combine_bwd_kernel(
+    fg_ptr,
+    mg_ptr,
+    h_ptr,
+    m_ptr,
+    dout_ptr,
+    dfg_ptr,
+    dmg_ptr,
+    dh_ptr,
+    dm_ptr,
+    n_elements,
+    BLOCK_SIZE: tl.constexpr,
+):
+    pid = tl.program_id(0).to(tl.int64)
+    offs = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+    mask = offs < n_elements
+    fg = tl.load(fg_ptr + offs, mask=mask).to(tl.float32)
+    mg = tl.load(mg_ptr + offs, mask=mask).to(tl.float32)
+    h = tl.load(h_ptr + offs, mask=mask).to(tl.float32)
+    m = tl.load(m_ptr + offs, mask=mask).to(tl.float32)
+    dout = tl.load(dout_ptr + offs, mask=mask).to(tl.float32)
+    t_fg = tl_tanh(fg)
+    t_mg = tl_tanh(mg)
+    tl.store(dfg_ptr + offs, -dout * h * (1.0 - t_fg * t_fg), mask=mask)
+    tl.store(dmg_ptr + offs, dout * m * (1.0 - t_mg * t_mg), mask=mask)
+    tl.store(dh_ptr + offs, dout * (1.0 - t_fg), mask=mask)
+    tl.store(dm_ptr + offs, dout * t_mg, mask=mask)
+
+
+class _FusedMessageGateCombine(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, fg: torch.Tensor, mg: torch.Tensor, h: torch.Tensor, m: torch.Tensor) -> torch.Tensor:
+        fg_c, mg_c, h_c, m_c = fg.contiguous(), mg.contiguous(), h.contiguous(), m.contiguous()
+        out = torch.empty(h_c.shape, device=h_c.device, dtype=torch.float32)
+        n = h_c.numel()
+        if n:
+            block = 1024
+            _message_gate_combine_fwd_kernel[(triton.cdiv(n, block),)](
+                fg_c, mg_c, h_c, m_c, out, n, BLOCK_SIZE=block
+            )
+        ctx.save_for_backward(fg_c, mg_c, h_c, m_c)
+        return out
+
+    @staticmethod
+    def backward(ctx, grad_out: torch.Tensor):
+        fg_c, mg_c, h_c, m_c = ctx.saved_tensors
+        dout = grad_out.contiguous()
+        dfg = torch.empty_like(fg_c)
+        dmg = torch.empty_like(mg_c)
+        dh = torch.empty_like(h_c)
+        dm = torch.empty_like(m_c)
+        n = h_c.numel()
+        if n:
+            block = 1024
+            _message_gate_combine_bwd_kernel[(triton.cdiv(n, block),)](
+                fg_c, mg_c, h_c, m_c, dout, dfg, dmg, dh, dm, n, BLOCK_SIZE=block
+            )
+        return dfg, dmg, dh, dm
+
+
 def _message_gate_forward(self, hidden_states: torch.Tensor, message: torch.Tensor) -> torch.Tensor:
     """Inkling-2-Mini's ``(1 - forget) * hidden + gain * message``. Upstream runs the two gate projections on fp32
     inputs against the weights it pins to fp32, which the run dtype casts."""
-    hidden_states, message = hidden_states.float(), message.float()
-    gate_hidden_states = torch.cat([self.norm(hidden_states), self.norm(message)], dim=-1)
-    gate_hidden_states = self.down_proj(gate_hidden_states.to(self.down_proj.weight.dtype)).float()
-    forget_gate = torch.tanh(_gate_projection(self.forget_gate_proj, gate_hidden_states))
-    message_gate = torch.tanh(_gate_projection(self.message_gate_proj, gate_hidden_states))
-    return (1 - forget_gate) * hidden_states + message_gate * message
+    h_f = hidden_states.float()
+    m_f = message.float()
+    gate_hidden_states = torch.cat([self.norm(h_f), self.norm(m_f)], dim=-1)
+    gate_hidden_states = self.down_proj(gate_hidden_states.to(self.down_proj.weight.dtype))
+    fg_in = gate_hidden_states.to(self.forget_gate_proj.weight.dtype)
+    mg_in = gate_hidden_states.to(self.message_gate_proj.weight.dtype)
+    fg_logits = self.forget_gate_proj(fg_in)
+    mg_logits = self.message_gate_proj(mg_in)
+    if (
+        hidden_states.is_cuda
+        and fg_logits.shape == hidden_states.shape
+        and mg_logits.shape == hidden_states.shape
+        and message.shape == hidden_states.shape
+    ):
+        return _FusedMessageGateCombine.apply(fg_logits, mg_logits, hidden_states, message)
+    forget_gate = torch.tanh(fg_logits.float())
+    message_gate = torch.tanh(mg_logits.float())
+    return (1 - forget_gate) * h_f + message_gate * m_f
 
 
 def _message_attention_residual_forward(self, block_states, partial_block_states, loop_layer_idx):
@@ -320,6 +424,10 @@ def _patch_module(modeling, prefix: str, decoder_layers: tuple[str, ...]) -> Non
     patch_layer_forward(
         cls("DynamicShortConvolution"), _dynamic_short_convolution_forward(upstream["dynamic_short_convolution"])
     )
+    unweighted_norm = getattr(modeling, f"{prefix}UnweightedRMSNorm", None)
+    if unweighted_norm is not None:
+        verify_upstream_parameters(unweighted_norm.forward, ("self", "hidden_states"), "_unweighted_rms_norm_forward")
+        patch_layer_forward(unweighted_norm, _unweighted_rms_norm_forward)
     for name in decoder_layers:
         layer = cls(name)
         patch_layer_forward(layer, _decoder_layer_forward(layer.forward))
