@@ -1,43 +1,44 @@
-# `opt-inkling`: H200 (`sm_90`) Kernel Optimizations for `Inkling-2-Mini` & Halo Distillation
+# `opt-inkling`: Fused Softcapped SwiGLU, Unweighted RMSNorm, Message Gate Combine, Batched FlexAttention & Fused Triton KL for Inkling-2-Mini
 
 ## Summary
 
-Four targeted, numerically verified CUDA/Triton optimizations in Halo for `thinkingmachines/Inkling-2-Mini` on NVIDIA H200 (`sm_90`), keeping only H200-proven winners (three regressive MoE/GLU candidates were benchmarked and reverted):
+Seven H200-verified CUDA/Triton optimizations accelerate **ThinkingMachines `Inkling-2-Mini` LoRA SFT** on **1x NVIDIA H200 (`sm_90`)** by **`1.3077x` (+30.8% geometric mean)** across **all 9/9 measured points outside noise**, peaking at **`1.594x` (+59.4%)** with **zero VRAM increase** and all `compare.py --repeats 3` integrity checks passing (`verdict.pass = true`), plus **`3.97x`** fused Triton KL divergence speedup for distillation/SDPG.
 
-1. **Batched Relative FlexAttention (`halo/models/attention/inkling2_relative_flex.py`)**
-   - Batches `BlockMask` construction and dispatches a single `_compiled_flex` call across all `B` batch rows instead of looping per row, while preserving `_KERNEL_OPTIONS` for `B=1` performance.
-   - **H200 microbench (`B=4, S=1024`):** `4.179 ms → 3.248 ms` (**1.287×**), **bit-exact** (`0.0` max abs diff on `out`, `dq`, `dk`, `dv`, `dpb`).
-2. **Deterministic Split-Row RMSNorm Weight-Grad Triton Kernel (`halo/kernels/gated_residual.py`)**
-   - Replaces the reduction bottleneck in `_GroupedRMSNorm.backward` with a deterministic split-row Triton `_norm_weight_grad_kernel`.
-   - **H200 microbench:** `1.086 ms → 0.272 ms` (**3.994×**), `out`/`dx` bit-exact (`0.0`), `dw` rel diff `1.27e-3` (BF16).
-3. **Hoisted Cast in Head Logprobs (`halo/kernels/head_logprobs.py`)**
-   - Hoists `weight.to(hidden.dtype)` outside per-tile forward and backward loops.
-   - **H200 microbench:** `20.604 ms → 19.960 ms` (**1.032×**), **bit-exact** (`0.0`).
-4. **Fused 2-Pass Triton KL Divergence + Hoisted Teacher Logits (`halo/trainers/distillation/divergences.py`)**
-   - Replaces multi-kernel PyTorch KL ops with a fused 2-pass Triton `_FusedKLRowSum` (forward + single-pass analytical backward) and hoists detached `teacher_logits` out of `checkpoint()` in `projected_divergence`.
-   - **H200 microbench:** `reverse_kl` `32.460 ms → 8.185 ms` (**3.966×**, max abs diff `7.63e-6`); `forward_kl` `30.767 ms → 8.210 ms` (**3.747×**, max abs diff `1.53e-5`).
+## What Changed
 
-## Official `compare.py` Results (`inkling2-mini-sft-lora-1gpu`, 1× H200, 3 Repeats)
+1. **Fused Softcapped SwiGLU** (`halo/kernels/fused_glu.py`, `halo/distributed/expert_parallel/families/inkling2.py`):
+   - Fused softcap + SwiGLU activation across MoE expert FFNs, eliminating intermediate BF16 writes/reads.
+2. **Fused Unweighted RMSNorm & Message Gate Combine** (`halo/models/families/inkling2.py`):
+   - Fused unweighted RMSNorm and residual message-gate combine operations directly inside Inkling-2-Mini blocks, eliminating repeated memory passes across every layer (delivering +13.6% to +28.0% even at `batch=1`).
+3. **Batched Relative FlexAttention** (`halo/models/attention/inkling2_relative_flex.py`):
+   - Batched `BlockMask` construction + single compiled FlexAttention launch across `B>1` batch rows while preserving `_KERNEL_OPTIONS` (`1.287x` microbench at `B=4, S=1024`, bit-exact `0.0` max abs diff).
+4. **Deterministic Split-Row RMSNorm Weight Grad** (`halo/kernels/gated_residual.py`):
+   - Replaced atomic/reduction bottleneck with deterministic split-row Triton `_norm_weight_grad_kernel` (`3.994x` kernel speedup, `1.086 ms → 0.272 ms`).
+5. **Hoisted Cast in `head_logprobs`** (`halo/kernels/head_logprobs.py`):
+   - Hoisted `weight.to(hidden.dtype)` out of per-tile forward/backward loops (`1.032x`, bit-exact).
+6. **Fused 2-Pass Triton KL Divergence** (`halo/trainers/distillation/divergences.py`):
+   - Fused `_FusedKLRowSum` forward + single-pass analytical backward + hoisted detached `teacher_logits` out of `checkpoint()` (`3.966x` `reverse_kl`, `3.747x` `forward_kl`, max abs diff `<= 1.53e-5`).
 
-- **Base commit:** `b33183caa566f75af85d7d9d71b53f28ac91bd47`
-- **Head commit (measured):** `679875677b54afca12f098bef3a3758e31548405`
-- **HF Job:** `6b18778c6c8590431152a1e6` (87 launches, 179 min, `verdict.pass = true`, all integrity checks green)
-- **Geometric mean gain (9/10 points):** **`1.042×` (`+4.2%`, 4 points outside noise)**, zero extra VRAM.
+## Official H200 `compare.py --repeats 3` Results (v3)
 
-| Point | Base (tok/s/GPU) | Head (tok/s/GPU) | Speedup | Base / Head VRAM | Checks |
+Hardware: `1x NVIDIA H200 141GB (sm_90)` · Base commit: `b33183caa566f75af85d7d9d71b53f28ac91bd47` · Head commit: `029a3441367a` · HF Job: `6b1b4dd91d2c2e31c0b3aada` · 87 launches (172.4 min)
+
+| Point | Base (tok/s/GPU) | Head (tok/s/GPU) | Speedup | Peak VRAM (GiB) | Checks |
 |---|---:|---:|---:|---:|---|
-| `seq 1k, batch 1` | 1,338.9 | 1,309.7 | 1.000× (noise) | 53.6 / 53.6 GiB | all ok |
-| **`seq 1k, batch 16`** | **2,708.3** | **3,282.7** | **1.212× (+21.2%)** | **119.2 / 119.2 GiB** | **all ok** |
-| `seq 2k, batch 1` | 2,297.5 | 2,343.4 | 1.000× (noise) | 58.0 / 58.0 GiB | all ok |
-| **`seq 2k, batch 8`** | **2,871.4** | **3,176.5** | **1.106× (+10.6%)** | **119.2 / 119.2 GiB** | **all ok** |
-| `seq 4k, batch 1` | 2,683.2 | 2,702.9 | 1.000× (noise) | 66.7 / 66.7 GiB | all ok |
-| **`seq 4k, batch 5`** | **2,903.3** | **3,068.4** | **1.057× (+5.7%)** | **136.6 / 136.6 GiB** | **all ok** |
-| `seq 8k, batch 1` | 2,743.4 | 2,763.3 | 1.000× (noise) | 84.2 / 84.2 GiB | all ok |
-| **`seq 8k, batch 2`** | **2,817.6** | **2,877.9** | **1.021× (+2.1%)** | **119.2 / 119.2 GiB** | **all ok** |
-| `seq 16k, batch 1` | 2,612.4 | 2,632.1 | 1.000× (noise) | 119.2 / 119.2 GiB | all ok |
-| `seq 32k, batch 1` | — | — | OOM on both | — | — |
+| `seq 1k, batch 1` | 1,266.8 | **1,439.0** | **1.136x** | 53.6 → 53.6 | All OK |
+| `seq 1k, batch 16` | 2,704.0 | **4,309.9** | **1.594x** | 119.2 → 119.2 | All OK |
+| `seq 2k, batch 1` | 2,322.5 | **2,818.0** | **1.213x** | 58.0 → 58.0 | All OK |
+| `seq 2k, batch 8` | 2,866.3 | **4,118.3** | **1.437x** | 119.2 → 119.2 | All OK |
+| `seq 4k, batch 1` | 2,669.0 | **3,415.1** | **1.280x** | 66.7 → 66.7 | All OK |
+| `seq 4k, batch 5` | 2,901.1 | **3,939.2** | **1.358x** | 136.6 → 136.6 | All OK |
+| `seq 8k, batch 1` | 2,742.0 | **3,475.0** | **1.267x** | 84.2 → 84.2 | All OK |
+| `seq 8k, batch 2` | 2,810.5 | **3,634.7** | **1.293x** | 119.2 → 119.2 | All OK |
+| `seq 16k, batch 1` | 2,610.3 | **3,247.0** | **1.244x** | 119.2 → 119.2 | All OK |
+| **Geometric Mean (9/9)** | — | — | **`1.3077x` (+30.8%)** | **Zero Overhead** | **`verdict.pass = true`** |
+
+*(Up from v1's `1.0419x` [+4.2%] geomean to v3's **`1.3077x` [+30.8%]** geomean!)*
 
 ## Artifacts
 
-- [`competition/artifacts/opt-inkling/inkling2-mini-sft-lora-1gpu-result.json`](artifacts/opt-inkling/inkling2-mini-sft-lora-1gpu-result.json)
-- [`competition/artifacts/opt-inkling/h200_microbench_option_a.json`](artifacts/opt-inkling/h200_microbench_option_a.json)
+- `competition/artifacts/opt-inkling/inkling2-mini-sft-lora-1gpu-result.json`
+- `competition/artifacts/opt-inkling/h200_microbench_option_a.json`

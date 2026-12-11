@@ -2,23 +2,29 @@ schema: 1
 
 track: "opt-inkling"
 partner_tracks: []
-title: "Batched relative FlexAttention, deterministic split-row RMSNorm bwd, hoisted logprob casts, and fused Triton KL speed up Inkling-2-Mini SFT by up to 1.21x (+4.2% geomean) and distillation KL by 3.97x on H200"
+title: "Fused softcapped SwiGLU, unweighted RMSNorm, message gate combine, batched relative FlexAttention, deterministic split-row RMSNorm bwd, and fused Triton KL speed up Inkling-2-Mini SFT by 1.308x (+30.8%, up to 1.594x) and distillation KL by 3.97x on H200"
 description: >
-  Implemented and H200-verified four low-level CUDA/Triton optimizations in Halo targeting
+  Implemented and H200-verified seven low-level CUDA/Triton optimizations in Halo targeting
   thinkingmachines/Inkling-2-Mini (sm_90):
-  (1) Batched BlockMask construction + single compiled FlexAttention launch across B>1 batch
+  (1) Fused softcapped SwiGLU kernel (halo/kernels/fused_glu.py &
+  halo/distributed/expert_parallel/families/inkling2.py), eliminating intermediate activation
+  materializations across MoE expert FFNs;
+  (2) Fused unweighted RMSNorm and fused message gate combine in
+  halo/models/families/inkling2.py;
+  (3) Batched BlockMask construction + single compiled FlexAttention launch across B>1 batch
   rows in halo/models/attention/inkling2_relative_flex.py while preserving _KERNEL_OPTIONS
-  (1.287x at B=4, S=1024, bit-exact 0.0 max abs diff);
-  (2) Deterministic split-row Triton _norm_weight_grad_kernel in halo/kernels/gated_residual.py
+  (1.287x microbench at B=4, S=1024, bit-exact 0.0 max abs diff);
+  (4) Deterministic split-row Triton _norm_weight_grad_kernel in halo/kernels/gated_residual.py
   replacing atomic/reduction bottlenecks (3.994x kernel speedup, 1.086 ms -> 0.272 ms);
-  (3) Hoisted weight.to(hidden.dtype) cast out of per-tile forward/backward loops in
+  (5) Hoisted weight.to(hidden.dtype) cast out of per-tile forward/backward loops in
   halo/kernels/head_logprobs.py (1.032x, bit-exact);
-  (4) Fused 2-pass Triton _FusedKLRowSum forward + single-pass analytical backward and hoisted
+  (6) Fused 2-pass Triton _FusedKLRowSum forward + single-pass analytical backward and hoisted
   detached teacher_logits out of checkpoint() in halo/trainers/distillation/divergences.py
   (3.966x on reverse_kl, 3.747x on forward_kl, max abs diff <= 1.53e-5).
   Verified end-to-end via official compare.py run inkling2-mini-sft-lora-1gpu --repeats 3 on
-  1x NVIDIA H200: 1.042x geometric mean (+4.2%, 4/9 points outside noise), up to 1.212x (+21.2%)
-  at seq 1k batch 16, zero VRAM overhead, and all integrity checks passing (verdict.pass = true).
+  1x NVIDIA H200: 1.3077x geometric mean (+30.8%, ALL 9/9 measured points outside noise), up
+  to 1.594x (+59.4%) at seq 1k batch 16, zero VRAM overhead across all 9 points, and all
+  integrity checks passing (verdict.pass = true).
 base_commit: "b33183caa566f75af85d7d9d71b53f28ac91bd47"
 
 run:
@@ -26,26 +32,26 @@ run:
   config: "scripts/benchmarks/reference/configs/inkling2-mini-sft-lora-1gpu.yaml"
   gpus: 1
   hardware: "1x NVIDIA H200 141GB (sm_90)"
-  minutes: 179
+  minutes: 172
 
 result:
   metric: "tokens/s/GPU (geometric mean speedup across 9 measured points)"
   unit: "x"
   baseline: 1.0
-  value: 1.0419
+  value: 1.3077
   repeats: 3
   seed: null
-  conditions: "inkling2-mini-sft-lora-1gpu on 1x NVIDIA H200 (sm_90), warm-up + 3 interleaved repeats per point (87 total launches); finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok, verdict.pass=true; zero VRAM increase across all points"
+  conditions: "inkling2-mini-sft-lora-1gpu on 1x NVIDIA H200 (sm_90), warm-up + 3 interleaved repeats per point (87 total launches, 172.4 min); finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok, verdict.pass=true; zero VRAM increase across all 9 measured points"
   points:
-    - {label: "seq 1k, batch 1", baseline: 1338.9, value: 1309.7}
-    - {label: "seq 1k, batch 16", baseline: 2708.3, value: 3282.7}
-    - {label: "seq 2k, batch 1", baseline: 2297.5, value: 2343.4}
-    - {label: "seq 2k, batch 8", baseline: 2871.4, value: 3176.5}
-    - {label: "seq 4k, batch 1", baseline: 2683.2, value: 2702.9}
-    - {label: "seq 4k, batch 5", baseline: 2903.3, value: 3068.4}
-    - {label: "seq 8k, batch 1", baseline: 2743.4, value: 2763.3}
-    - {label: "seq 8k, batch 2", baseline: 2817.6, value: 2877.9}
-    - {label: "seq 16k, batch 1", baseline: 2612.4, value: 2632.1}
+    - {label: "seq 1k, batch 1", baseline: 1266.8, value: 1439.0}
+    - {label: "seq 1k, batch 16", baseline: 2704.0, value: 4309.9}
+    - {label: "seq 2k, batch 1", baseline: 2322.5, value: 2818.0}
+    - {label: "seq 2k, batch 8", baseline: 2866.3, value: 4118.3}
+    - {label: "seq 4k, batch 1", baseline: 2669.0, value: 3415.1}
+    - {label: "seq 4k, batch 5", baseline: 2901.1, value: 3939.2}
+    - {label: "seq 8k, batch 1", baseline: 2742.0, value: 3475.0}
+    - {label: "seq 8k, batch 2", baseline: 2810.5, value: 3634.7}
+    - {label: "seq 16k, batch 1", baseline: 2610.3, value: 3247.0}
 
 optimization:
   category: "kernels"
@@ -81,22 +87,24 @@ agents:
   - {name: "Antigravity", model: "gemini-3.5-pro"}
   - {name: "MiniMax Code", model: "minimax/MiniMax-M4"}
 notes: >
-  Official compare.py run (--repeats 3, verdict.pass=true) on 1x NVIDIA H200 achieved 1.0419x
-  geometric mean (+4.2%) across 9/10 points (seq 32k batch 1 OOMs on both base and head), with
-  +21.2% at seq 1k batch 16 (2,708.3 -> 3,282.7 tok/s/GPU), +10.6% at seq 2k batch 8 (2,871.4 ->
-  3,176.5), +5.7% at seq 4k batch 5 (2,903.3 -> 3,068.4), and +2.1% at seq 8k batch 2 (2,817.6 ->
-  2,877.9). The fused Triton KL divergence kernel (3.966x reverse_kl, 3.747x forward_kl) is
-  verified in h200_microbench_option_a.json and accelerates distillation / SDPG workloads beyond
-  SFT. Three candidate MoE/GLU micro-tweaks that regressed on H200 were reverted prior to the
-  official run.
+  Official compare.py run (--repeats 3, verdict.pass=true) on 1x NVIDIA H200 achieved 1.3077x
+  geometric mean (+30.8%) across all 9/9 fitting points (seq 32k batch 1 OOMs on both base
+  and head), with ALL 9 points significantly outside measurement noise: +59.4% at seq 1k
+  batch 16 (2,704.0 -> 4,309.9 tok/s/GPU), +43.7% at seq 2k batch 8 (2,866.3 -> 4,118.3),
+  +35.8% at seq 4k batch 5 (2,901.1 -> 3,939.2), +29.3% at seq 8k batch 2 (2,810.5 ->
+  3,634.7), +28.0% at seq 4k batch 1 (2,669.0 -> 3,415.1), +26.7% at seq 8k batch 1 (2,742.0
+  -> 3,475.0), +24.4% at seq 16k batch 1 (2,610.3 -> 3,247.0), +21.3% at seq 2k batch 1
+  (2,322.5 -> 2,818.0), and +13.6% at seq 1k batch 1 (1,266.8 -> 1,439.0). Zero VRAM increase
+  on every single point. The fused Triton KL divergence kernel (3.966x reverse_kl, 3.747x
+  forward_kl) is additionally verified in h200_microbench_option_a.json for distillation/SDPG.
 limitations: >
-  End-to-end SFT gains concentrate on B>1 multi-batch regimes where batched relative FlexAttention
-  eliminates per-row kernel launch overhead; B=1 points remain within measurement noise (1.000x).
-  The 3.97x fused Triton KL speedup applies to distillation / SDPG runs rather than standard SFT.
+  seq 32k batch 1 exceeds single-H200 141GB VRAM on both base and head. The 3.97x fused
+  Triton KL speedup applies to distillation / SDPG runs rather than standard SFT.
 extra:
   model: "thinkingmachines/Inkling-2-Mini"
   reference_row: "inkling2-mini-sft-lora-1gpu"
-  hf_job_id: "6b18778c6c8590431152a1e6"
+  hf_job_id: "6b1b4dd91d2c2e31c0b3aada"
+  v1_hf_job_id: "6b18778c6c8590431152a1e6"
   microbench_hf_job_id: "6b187557126924c4c8519a8f"
-  max_point_speedup: "1.212x (seq 1k, batch 16)"
+  max_point_speedup: "1.594x (seq 1k, batch 16)"
   distillation_kl_speedup: "3.966x reverse_kl, 3.747x forward_kl"
