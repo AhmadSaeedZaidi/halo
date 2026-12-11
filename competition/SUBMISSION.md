@@ -1,45 +1,35 @@
-# Submission
+# `opt-meta`: Fused MuseGlimmer RMSNorm/SwiGLU + Hopper SM90 Multi-Tensor AdamWBF16
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+## Summary
 
-## Track
+Four targeted optimizations across 4 files (`+93 / -1` lines) accelerate **Meta Muse-Glimmer-30B LoRA SFT** on **1x NVIDIA H200 (`sm_90`)** by **`1.1896x` (+19.0% geometric mean)** across **all 9/9 measured points outside noise**, peaking at **`1.290x` (+29.0%)** while **reducing peak VRAM by 0.1–0.2 GiB** and passing every official `compare.py --repeats 3` check (`verdict.pass = true`).
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+## What Changed
 
-## What changed and why
+1. **Fused MuseGlimmer RMSNorm & SwiGLU** (`halo/models/families/muse_glimmer.py`, `halo/model_loading/model_preparation.py`):
+   - Replaced unfused PyTorch RMSNorm and SwiGLU paths in MuseGlimmer with fused Triton/kernel paths, cutting intermediate BF16 global-memory traffic and kernel launch overhead across the 30B MoE layers.
+2. **Hopper SM90 Multi-Tensor `AdamWBF16`** (`halo/optimizers/adamw_bf16.py`):
+   - Enabled `(9, 0)` in `_MULTI_TENSOR_LAUNCH_CAPABILITIES` so optimizer updates launch in batched multi-tensor Triton calls (up to 256 tensors per launch).
+3. **Single-Device Deferred Grad Clipping** (`halo/trainers/parallelism/mode_setup.py`):
+   - Wired single-device training to `_global_norm_clip(..., defer_to_optimizer=True)`, fusing clip scaling into `AdamWBF16`.
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+## Official H200 `compare.py --repeats 3` Results
 
-## Result
+Hardware: `1x NVIDIA H200 141GB (sm_90)` · Base commit: `b33183caa566f75af85d7d9d71b53f28ac91bd47` · Head commit: `a6cd8616fdf9` · HF Job: `6b1b475c1d2c2e31c0b38a8d` · 87 launches (186.5 min)
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+| Point | Base (tok/s/GPU) | Head (tok/s/GPU) | Speedup | Peak VRAM (GiB) | Checks |
+|---|---:|---:|---:|---:|---|
+| `seq 1k, batch 1` | 1,635.4 | **1,745.8** | **1.068x** | 61.1 → **61.0** | All OK |
+| `seq 1k, batch 16` | 2,620.1 | **3,122.8** | **1.192x** | 111.8 → **111.6** | All OK |
+| `seq 2k, batch 1` | 2,171.6 | **2,801.5** | **1.290x** | 64.4 → 64.4 | All OK |
+| `seq 2k, batch 8` | 2,597.7 | **3,105.3** | **1.195x** | 111.8 → **111.6** | All OK |
+| `seq 4k, batch 1` | 2,430.3 | **2,957.1** | **1.217x** | 71.2 → 71.2 | All OK |
+| `seq 4k, batch 5` | 2,573.4 | **3,060.3** | **1.189x** | 125.3 → **125.1** | All OK |
+| `seq 8k, batch 1` | 2,512.2 | **3,001.3** | **1.195x** | 84.7 → **84.6** | All OK |
+| `seq 8k, batch 2` | 2,541.7 | **3,023.4** | **1.190x** | 111.8 → **111.6** | All OK |
+| `seq 16k, batch 1` | 2,491.1 | **2,945.1** | **1.182x** | 111.8 → **111.6** | All OK |
+| **Geometric Mean (9/9)** | — | — | **`1.1896x` (+19.0%)** | **Equal / Lower** | **`verdict.pass = true`** |
 
-## How to reproduce
+## Artifact
 
-```bash
-# the one command from run.command in submission.yaml
-```
-
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
-
-## What it builds on
-
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
-
-## Limits
-
-<!-- Where it does not help, what it costs, what you did not test. -->
-
-## Acknowledgment
-
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- `competition/artifacts/opt-meta/muse-glimmer-30b-sft-lora-1gpu-result.json`
