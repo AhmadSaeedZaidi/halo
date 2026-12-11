@@ -1,0 +1,47 @@
+# Official Halo Offline GRPO (DAPO) v3 — Tri-Arch (Hopper sm_90 + Ampere sm_80 + Blackwell sm_100)
+# Base: merged thinkingmachines/Inkling-2-Mini + SFT v2 (ckpt-51) + SDPG v2 (ckpt-68) + GRPO v2 (ckpt-123)
+# Dataset: Rolaficus/halo-runs/datasets/inkling_cuda_offline_grpo_kb_triarch.jsonl
+#   132 non-zero-variance groups = 44 H100 (sm_90) + 60 A100 (sm_80) + 28 B200 (sm_100: 6 L1, 16 L2, 6 L3)
+model_name_or_path: /mnt/halo/merged/inkling2-mini-grpo-v2
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+  - datasets/inkling_cuda_offline_grpo_kb_triarch.jsonl
+test_size: 0.05
+
+loss_type: dapo
+initial_min_log_prob: -0.5
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 5.0e-06
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 3
+num_train_epochs: 2.0
+max_prompt_length: 2048
+max_completion_length: 4096
+seed: 42
+
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: false
+
+output_dir: checkpoints/inkling2-mini-cuda-grpo-v3
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+report_to: none
