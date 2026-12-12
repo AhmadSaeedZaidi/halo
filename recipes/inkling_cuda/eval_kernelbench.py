@@ -118,7 +118,8 @@ def build_task_tree_card(task: KernelBenchTask) -> str:
         f"└── kernel_candidate.py  [Target: ModelNew(nn.Module) drop-in replacement using Triton/CUDA]\n"
         f"CONTRACT:\n"
         f"  - ModelNew(*get_init_inputs()) must accept exact *get_inputs() tensors on CUDA.\n"
-        f"  - Output shape, dtype, and numerical values must match Model within rtol=1e-2, atol=1e-2 (FP32/BF16).\n"
+        f"  - Output shape, dtype, and numerical values must match Model within the upstream\n"
+        f"    KernelBench tolerance for the output dtype: fp32 -> rtol=atol=1e-4, fp16/bf16 -> 1e-2.\n"
         f"  - Objective: maximize warm CUDA speedup vs eager PyTorch Model while passing 4-Gate Verifier."
     )
 
