@@ -131,8 +131,15 @@ def verify_kernelbench_candidate(
     triton_cache_dir: str = "/mnt/halo/triton_cache",
     enable_ncu: bool = False,
     ncu_bin: str = "ncu",
+    tolerance: float | None = None,
 ) -> GateResult:
-    """Run our 4-Gate Verifier (+ optional Modal ncu.2025) on a KernelBench ModelNew candidate."""
+    """Run our 4-Gate Verifier (+ optional Modal ncu.2025) on a KernelBench ModelNew candidate.
+
+    tolerance: when None (the default) the Gate-3 oracle uses the precision-dependent
+        tolerance from upstream KernelBench at the pinned commit -- fp32 -> 1e-4,
+        fp16/bf16 -> 1e-2. Pass a float to force a fixed value; tolerance=1e-2
+        reproduces the v0/v0.1 behaviour this harness originally shipped with.
+    """
     with tempfile.TemporaryDirectory(prefix=f"kb_{task.task_id}_") as tmp:
         tmp_dir = Path(tmp)
         (tmp_dir / "ref_model.py").write_text(task.source_code, encoding="utf-8")
@@ -151,6 +158,13 @@ def verify_kernelbench_candidate(
         verify_and_bench = (
             "import torch\n"
             "import ref_model, kernel_candidate\n"
+            "# Upstream KernelBench PRECISION_TOLERANCES at the pinned commit.\n"
+            "_TOL = {torch.float32: 1e-4, torch.float16: 1e-2, torch.bfloat16: 1e-2}\n"
+            "_FORCED_TOL = " + repr(tolerance) + "\n"
+            "def _tol_for(dtype):\n"
+            "    if _FORCED_TOL is not None:\n"
+            "        return _FORCED_TOL\n"
+            "    return _TOL.get(dtype, 1e-4)\n"
             "torch.manual_seed(42)\n"
             "init_inputs = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_init_inputs()]\n"
             "ref = ref_model.Model(*init_inputs).cuda().eval()\n"
@@ -172,7 +186,8 @@ def verify_kernelbench_candidate(
             "        raise RuntimeError('NaN/Inf in candidate output')\n"
             "    err = (y_ref.float() - y_cand.float()).abs().max().item()\n"
             "    max_err = max(max_err, err)\n"
-            "    if torch.allclose(y_ref.float(), y_cand.float(), rtol=1e-2, atol=1e-2):\n"
+            "    _t = _tol_for(y_ref.dtype)\n"
+            "    if torch.allclose(y_ref.float(), y_cand.float(), rtol=_t, atol=_t):\n"
             "        edge_passed += 1\n"
             "correct_ok = (edge_passed == edge_total)\n"
             "max_abs_err = max_err\n"
