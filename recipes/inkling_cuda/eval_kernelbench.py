@@ -133,6 +133,7 @@ def verify_kernelbench_candidate(
     enable_ncu: bool = False,
     ncu_bin: str = "ncu",
     tolerance: float | None = None,
+    perturbation_check: bool = True,
 ) -> GateResult:
     """Run our 4-Gate Verifier (+ optional Modal ncu.2025) on a KernelBench ModelNew candidate.
 
@@ -140,11 +141,19 @@ def verify_kernelbench_candidate(
         tolerance from upstream KernelBench at the pinned commit -- fp32 -> 1e-4,
         fp16/bf16 -> 1e-2. Pass a float to force a fixed value; tolerance=1e-2
         reproduces the v0/v0.1 behaviour this harness originally shipped with.
+
+    perturbation_check: when True (the default) the oracle additionally runs
+        perturbation_gate.perturbation_check, which fails any candidate that
+        ignores a parameter the reference reads. See perturbation_gate.py.
     """
     with tempfile.TemporaryDirectory(prefix=f"kb_{task.task_id}_") as tmp:
         tmp_dir = Path(tmp)
         (tmp_dir / "ref_model.py").write_text(task.source_code, encoding="utf-8")
         (tmp_dir / "kernel_candidate.py").write_text(candidate_code, encoding="utf-8")
+        (tmp_dir / "perturbation_gate.py").write_text(
+            (Path(__file__).parent / "perturbation_gate.py").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
 
         setup_and_warmup = (
             "import torch\n"
@@ -192,6 +201,16 @@ def verify_kernelbench_candidate(
             "        edge_passed += 1\n"
             "correct_ok = (edge_passed == edge_total)\n"
             "max_abs_err = max_err\n"
+            "perturbation_ok = True\n"
+            "perturbation_findings = []\n"
+            "if correct_ok and " + repr(perturbation_check) + ":\n"
+            "    import perturbation_gate\n"
+            "    torch.manual_seed(42)\n"
+            "    _ins = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_inputs()]\n"
+            "    _pc = perturbation_gate.perturbation_check(ref, cand, tuple(_ins))\n"
+            "    perturbation_ok = bool(_pc['ok'])\n"
+            "    perturbation_findings = _pc['findings']\n"
+            "    correct_ok = correct_ok and perturbation_ok\n"
             "baseline_ms = None\n"
             "candidate_ms = None\n"
             "if correct_ok:\n"
@@ -206,6 +225,8 @@ def verify_kernelbench_candidate(
             "    'max_abs_err': float(max_abs_err),\n"
             "    'edge_passed': int(edge_passed),\n"
             "    'edge_total': int(edge_total),\n"
+            "    'perturbation_ok': bool(perturbation_ok),\n"
+            "    'perturbation_findings': perturbation_findings,\n"
             "    'baseline_ms': baseline_ms,\n"
             "    'candidate_ms': candidate_ms,\n"
             "}))\n"
