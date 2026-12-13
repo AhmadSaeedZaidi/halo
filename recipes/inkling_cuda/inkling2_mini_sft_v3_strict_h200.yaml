@@ -1,7 +1,7 @@
 # Stage 2 Strict-Oracle SFT v3 on 1x H200 (141 GB)
 # Base: merged thinkingmachines/Inkling-2-Mini + SFT v2 + SDPG v2 + GRPO v2 + GRPO v3 (Tri-Arch)
-# Dataset: 375 rows = 225 new strict-oracle rows (85 conv + 50 3-turn repair + 50 contract + 40 precision)
-#                     + 150 clean replay rows (all 1e-2 rows excluded)
+# Dataset: 367 cleaned rows (8 legacy propose_patch / <mm:think> rows removed; reasoning_effort='low' attached)
+#          covering convs, 2-turn ModelNew repair, contract preservation, precision, and clean replay
 model_name_or_path: /workspace/merged/inkling2-mini-grpo-v3
 pad_token: "<|endoftext|>"
 moe_balancing: none
@@ -13,9 +13,12 @@ lora_dropout: 0.0
 lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
 
 dataset:
-  - /workspace/datasets/inkling_cuda_sft_v3_strict.jsonl
+  - /workspace/datasets/inkling_cuda_sft_v3_strict_ready.jsonl
 conversation_field: messages
+reasoning_effort_field: reasoning_effort
 assistant_message_template: "<|message_model|>"
+train_on_completions_only: true
+train_on_last_assistant_only: true
 test_size: 0.05
 dataset_num_proc: 8
 
@@ -38,11 +41,14 @@ num_train_epochs: 3.0
 seed: 42
 
 output_dir: /workspace/checkpoints/inkling2-mini-cuda-sft-v3-strict
+overwrite_output_dir: true
 save_strategy: epoch
 eval_strategy: epoch
 save_total_limit: 2
 save_only_model: true
 logging_steps: 1
+logging_first_step: true
+log_decoded_samples: true
 report_to: none
 dataloader_num_workers: 4
 dataloader_pin_memory: true

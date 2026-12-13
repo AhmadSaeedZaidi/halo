@@ -23,6 +23,47 @@ from eval_kernelbench import (
 
 KERNELBENCH_SHA = "423217d9fda91e0c2d67e4a43bf62f96f6d104f1"
 CODE_BLOCK = re.compile(r"(?ms)^```(?:python|py)[ \t]*\n(.*?)^```[ \t]*(?:\n|\Z)")
+_INKLING_THINK_RE = re.compile(r"<\|content_thinking\|>(.*?)(?:<\|end_message\|>|\Z)", re.DOTALL)
+_INKLING_TEXT_RE = re.compile(r"<\|content_text\|>(.*?)(?:<\|end_message\|>|\Z)", re.DOTALL)
+_INKLING_SPECIAL_RE = re.compile(
+    r"<\|(?:message_model|message_user|message_system|message_tool|"
+    r"content_thinking|content_text|end_message|content_model_end_sampling|endoftext)\|>"
+)
+
+_HIGH_SIGNAL_NCU_KEYS = (
+    "ncu_kernel_name",
+    "ncu_kernel_launches",
+    "ncu_top_kernels",
+    "gpu__time_duration.sum",
+    "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+    "dram__throughput.avg.pct_of_peak_sustained_elapsed",
+    "lts__t_sector_hit_rate.pct",
+    "sm__warps_active.avg.pct_of_peak_sustained_active",
+    "launch__registers_per_thread",
+    "launch__shared_mem_per_block_dynamic",
+    "smsp__sass_average_branch_targets_threads_uniform.pct",
+)
+
+
+def parse_inkling_raw_output(raw_text: str) -> dict[str, str]:
+    """Split raw Inkling-2-Mini generation (decoded with skip_special_tokens=False) into
+    structured ``reasoning_content`` and ``content`` strings so Offline GRPO reconstructs the
+    exact sampled token stream."""
+    if not raw_text:
+        return {"reasoning_content": "", "content": "", "raw_text": ""}
+    if "<|content_thinking|>" in raw_text or "<|content_text|>" in raw_text:
+        thinking_parts = [m.strip() for m in _INKLING_THINK_RE.findall(raw_text) if m.strip()]
+        text_parts = [m.strip() for m in _INKLING_TEXT_RE.findall(raw_text) if m.strip()]
+        reasoning = "\n".join(thinking_parts)
+        content = "\n".join(text_parts)
+        if not content:
+            cleaned = _INKLING_SPECIAL_RE.sub("", raw_text).strip()
+            if reasoning and cleaned.startswith(reasoning):
+                cleaned = cleaned[len(reasoning):].strip()
+            content = cleaned
+        return {"reasoning_content": reasoning, "content": content, "raw_text": raw_text}
+    cleaned = _INKLING_SPECIAL_RE.sub("", raw_text).strip()
+    return {"reasoning_content": "", "content": cleaned, "raw_text": raw_text}
 
 
 def request(endpoint, route, payload):
@@ -56,18 +97,72 @@ def initial_prompt(task):
     }]
 
 
-def feedback(gate):
+def format_feedback(gate, optimize_threshold: float = 1.3, best_passing_speedup: float | None = None):
+    """Build structured repair feedback (on failure) or profiler-guided optimization feedback
+    (on slow-but-correct passes)."""
+    if not gate.gate3_correct_ok:
+        details = {
+            "verdict": gate.verdict,
+            "error": (gate.error_detail or "")[:1200],
+            "max_abs_err": gate.gate3_max_abs_err,
+            "correctness_cases": [gate.gate3_edge_cases_passed, gate.gate3_edge_cases_total],
+            "perturbation_ok": getattr(gate, "gate3_perturbation_ok", True),
+        }
+        pert_findings = getattr(gate, "gate3_perturbation_findings", None) or []
+        if pert_findings:
+            details["perturbation_findings"] = pert_findings[:4]
+        note = ""
+        if best_passing_speedup is not None:
+            note = (
+                f"\nNote: an earlier attempt already passed at {best_passing_speedup:.2f}x speedup; "
+                "fix this regression while keeping or improving speedup."
+            )
+        return {
+            "role": "user",
+            "content": (
+                "Observed verifier failure:\n"
+                + json.dumps(details)
+                + note
+                + "\nRepair the root cause (preserve all parameters/buffers, input contract, and numerical "
+                "accuracy) and return the entire Python implementation defining ModelNew."
+            ),
+        }
+
+    ncu_raw = gate.gate4_ncu_metrics or {}
+    ncu_compact = {k: ncu_raw[k] for k in _HIGH_SIGNAL_NCU_KEYS if k in ncu_raw}
     details = {
         "verdict": gate.verdict,
-        "error": gate.error_detail,
+        "baseline_ms": round(float(gate.gate4_baseline_ms), 4) if gate.gate4_baseline_ms is not None else None,
+        "candidate_ms": round(float(gate.gate4_candidate_ms), 4) if gate.gate4_candidate_ms is not None else None,
+        "speedup": round(float(gate.gate4_speedup), 3) if gate.gate4_speedup is not None else None,
+        "target_speedup": optimize_threshold,
         "max_abs_err": gate.gate3_max_abs_err,
-        "correctness_cases": [gate.gate3_edge_cases_passed, gate.gate3_edge_cases_total],
     }
+    prof_ops = getattr(gate, "gate4_profiler_top_ops", None) or ncu_raw.get("profiler_top_ops")
+    if prof_ops:
+        details["profiler_top_ops"] = prof_ops[:5]
+    if ncu_compact:
+        details["ncu_metrics"] = ncu_compact
+    nsys_summary = getattr(gate, "gate4_nsys_summary", None)
+    if isinstance(nsys_summary, dict) and nsys_summary:
+        details["nsys_summary"] = {k: (v[:5] if isinstance(v, list) else v) for k, v in nsys_summary.items()}
+    elif isinstance(nsys_summary, list) and nsys_summary:
+        details["nsys_summary"] = nsys_summary[:5]
     return {
         "role": "user",
-        "content": "Observed verifier result:\n" + json.dumps(details)
-        + "\nRepair the cause and return the entire Python implementation.",
+        "content": (
+            "Observed verifier and profiler result (correct, but below target speedup):\n"
+            + json.dumps(details)
+            + "\nEliminate the dominant bottleneck shown in the profiler telemetry (e.g., fuse operators, "
+            "improve memory coalescing/tiling/occupancy, reduce launch overhead, or tune Triton/CUDA block "
+            "sizes and Tensor Core usage) while preserving exact correctness and all parameters/buffers. "
+            "Return the entire Python implementation defining ModelNew."
+        ),
     }
+
+
+def feedback(gate, optimize_threshold: float = 1.3):
+    return format_feedback(gate, optimize_threshold=optimize_threshold)
 
 
 def generate(args, messages):
@@ -88,6 +183,7 @@ def generate(args, messages):
         "checkpoint": args.checkpoint_id,
         "prompt_sha256": key,
         "answer": choice["message"].get("content") or "",
+        "reasoning_content": choice["message"].get("reasoning_content") or "",
         "finish_reason": choice.get("finish_reason"),
         "usage": response.get("usage", {}),
         "seconds": time.monotonic() - started,
@@ -101,14 +197,33 @@ def generate(args, messages):
 def evaluate(args, tasks):
     histories = {task.task_id: initial_prompt(task) for task in tasks}
     scores = {
-        task.task_id: {"task_id": task.task_id, "level": task.level,
-                       "compile_ok": False, "correct_ok": False}
+        task.task_id: {
+            "task_id": task.task_id,
+            "level": task.level,
+            "compile_ok": False,
+            "correct_ok": False,
+            "best_speedup": None,
+            "best_turn": None,
+            "solved_turn": None,
+            "best_verdict": None,
+            "turns_used": 0,
+            "rolled_back": False,
+            "improved_speedup": False,
+            "turn_speedups": [],
+        }
         for task in tasks
     }
     rounds = []
     with (args.output / "attempts.jsonl").open("w", encoding="utf-8") as attempts:
         for turn in range(1, args.turns + 1):
-            active = [task for task in tasks if not scores[task.task_id]["correct_ok"]]
+            active = [
+                task for task in tasks
+                if (not scores[task.task_id]["correct_ok"])
+                or (
+                    not args.correctness_only
+                    and (scores[task.task_id].get("best_speedup") or 0.0) < args.optimize_threshold
+                )
+            ]
             if not active:
                 break
             start = time.monotonic()
@@ -122,21 +237,55 @@ def evaluate(args, tasks):
                     code = extract_candidate(result["answer"])
                     history = histories[task.task_id]
                     del history[1:]
-                    history.append({"role": "assistant", "content": result["answer"]})
+                    score = scores[task.task_id]
+                    score["turns_used"] = turn
                     if code:
+                        history.append({"role": "assistant", "content": "```python\n" + code.rstrip() + "\n```"})
                         gate = verify_kernelbench_candidate(
-                            task, code, measure_performance=not args.correctness_only,
+                            task,
+                            code,
+                            measure_performance=not args.correctness_only,
+                            enable_ncu=args.enable_ncu and (turn < args.turns),
+                            ncu_if_speedup_below=args.optimize_threshold,
+                            enable_nsys=args.enable_nsys and (turn < args.turns),
                             triton_cache_dir=str(args.output / "triton-cache"),
                         )
-                        score = scores[task.task_id]
                         score["compile_ok"] |= gate.gate2_compile_ok
-                        score["correct_ok"] = gate.gate3_correct_ok
                         if gate.gate3_correct_ok:
-                            score.update(best_speedup=gate.gate4_speedup, solved_turn=turn)
-                        history.append(feedback(gate))
+                            cand_speedup = float(gate.gate4_speedup) if gate.gate4_speedup is not None else 0.0
+                            score["turn_speedups"].append({"turn": turn, "speedup": cand_speedup})
+                            prev_best = score.get("best_speedup")
+                            if not score["correct_ok"]:
+                                score["correct_ok"] = True
+                                score["solved_turn"] = turn
+                                score["best_speedup"] = cand_speedup
+                                score["best_turn"] = turn
+                                score["best_verdict"] = gate.verdict
+                                score["best_code"] = code
+                            elif cand_speedup > (prev_best or 0.0):
+                                score["best_speedup"] = cand_speedup
+                                score["best_turn"] = turn
+                                score["best_verdict"] = gate.verdict
+                                score["best_code"] = code
+                                score["improved_speedup"] = True
+                                score["rolled_back"] = False
+                            else:
+                                score["rolled_back"] = True
+                        elif score["correct_ok"]:
+                            score["rolled_back"] = True
+                        history.append(
+                            format_feedback(
+                                gate,
+                                optimize_threshold=args.optimize_threshold,
+                                best_passing_speedup=score.get("best_speedup") if score["correct_ok"] else None,
+                            )
+                        )
                         verdict = asdict(gate)
                     else:
+                        history.append({"role": "assistant", "content": (result["answer"] or "")[:2000]})
                         verdict = {"verdict": "no_complete_implementation"}
+                        if score["correct_ok"]:
+                            score["rolled_back"] = True
                         history.append({"role": "user", "content": "Return one complete Python block defining ModelNew."})
                     attempts.write(json.dumps({"task_id": task.task_id, "turn": turn, **result,
                                                "candidate_code": code, "gate": verdict}) + "\n")
@@ -159,10 +308,13 @@ def main():
     parser.add_argument("--endpoint", default="http://127.0.0.1:8000")
     parser.add_argument("--concurrency", default=16, type=int)
     parser.add_argument("--turns", default=3, type=int)
-    parser.add_argument("--max-tokens", default=3072, type=int)
+    parser.add_argument("--max-tokens", default=4096, type=int)
     parser.add_argument("--seed", default=42, type=int)
     parser.add_argument("--sleep-engine", action="store_true")
     parser.add_argument("--correctness-only", action="store_true")
+    parser.add_argument("--enable-ncu", action="store_true", help="Run NCU on slow passing attempts before the final turn")
+    parser.add_argument("--enable-nsys", action="store_true", help="Run nsys summary on slow passing attempts before the final turn")
+    parser.add_argument("--optimize-threshold", default=1.3, type=float, help="Continue optimization turns when best speedup is below this threshold")
     args = parser.parse_args()
     if urlparse(args.endpoint).hostname not in {"127.0.0.1", "::1", "localhost"}:
         parser.error("--endpoint must be a loopback vLLM server")

@@ -18,9 +18,12 @@ ScalingIntelligence/KernelBench benchmark (zero train/eval leakage):
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import math
+import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -29,6 +32,27 @@ from pathlib import Path
 from typing import Any
 
 from kernel_verifier import GateResult, verify_kernel_candidate
+
+_TENSOR_CORE_OP_RE = re.compile(
+    r"\b(?:nn\.(?:Linear|Bilinear|Conv[123]d|ConvTranspose[123]d|MultiheadAttention|LSTM|GRU|RNN)"
+    r"|F\.(?:linear|bilinear|conv[123]d|conv_transpose[123]d|scaled_dot_product_attention)"
+    r"|torch\.(?:matmul|mm|bmm|addmm|baddbmm|einsum|tensordot|mv|addr))\b|@"
+)
+
+
+def task_uses_tensor_cores(source_code: str) -> bool:
+    """Return True if the PyTorch reference uses matmul/conv/attention ops affected by TF32."""
+    return bool(_TENSOR_CORE_OP_RE.search(source_code or ""))
+
+
+def ast_sha256(source_code: str) -> str:
+    """Deterministic SHA-256 of normalized Python AST (ignores whitespace/comments/line numbers)."""
+    dumped = ast.dump(ast.parse(source_code), include_attributes=False)
+    return hashlib.sha256(dumped.encode("utf-8")).hexdigest()
+
+
+def _env_allow_tf32() -> bool:
+    return os.environ.get("INKLING_ALLOW_TF32", "1").strip().lower() not in ("0", "false", "no")
 
 # Stratified 40-task KernelBench eval set (20 L1 + 20 L2, fixed IDs)
 STRATIFIED_L1_IDS: tuple[int, ...] = (
@@ -113,16 +137,33 @@ def load_stratified_tasks(
     return tasks
 
 
-def build_task_tree_card(task: KernelBenchTask) -> str:
+def build_task_tree_card(task: KernelBenchTask, *, allow_tf32: bool | None = None) -> str:
     """Build a synthetic repo call-graph tree card matching agentic_opt_loop.py."""
+    tf32 = _env_allow_tf32() if allow_tf32 is None else bool(allow_tf32)
+    uses_tc = task_uses_tensor_cores(task.source_code)
+    if tf32 and uses_tc:
+        tol_desc = (
+            "fp32 Tensor Core op (TF32-vs-TF32 enabled) -> rtol=atol=1e-2; "
+            "fp16/bf16 -> 1e-2; every live parameter & buffer must also pass perturbation_gate."
+        )
+    elif tf32:
+        tol_desc = (
+            "non-matmul/conv fp32 op -> strict rtol=atol=1e-4; "
+            "fp16/bf16 -> 1e-2; every live parameter & buffer must also pass perturbation_gate."
+        )
+    else:
+        tol_desc = (
+            "strict IEEE fp32 -> rtol=atol=1e-4 (set input_precision='ieee' in Triton tl.dot); "
+            "fp16/bf16 -> 1e-2; every live parameter & buffer must also pass perturbation_gate."
+        )
     return (
         f"KERNELBENCH TASK: {task.task_id} (Level {task.level})\n"
         f"├── ref_model.py  [PyTorch eager reference: Model, get_inputs(), get_init_inputs()]\n"
         f"└── kernel_candidate.py  [Target: ModelNew(nn.Module) drop-in replacement using Triton/CUDA]\n"
         f"CONTRACT:\n"
         f"  - ModelNew(*get_init_inputs()) must accept exact *get_inputs() tensors on CUDA.\n"
-        f"  - Output shape, dtype, and numerical values must match Model within the upstream\n"
-        f"    KernelBench tolerance for the output dtype: fp32 -> rtol=atol=1e-4, fp16/bf16 -> 1e-2.\n"
+        f"  - Output shape, dtype, and numerical values must match Model within tolerance:\n"
+        f"    {tol_desc}\n"
         f"  - Objective: maximize warm CUDA speedup vs eager PyTorch Model while passing 4-Gate Verifier."
     )
 
@@ -134,22 +175,28 @@ def verify_kernelbench_candidate(
     python_bin: str = sys.executable,
     triton_cache_dir: str = "/mnt/halo/triton_cache",
     enable_ncu: bool = False,
+    ncu_if_speedup_below: float | None = None,
     ncu_bin: str = "ncu",
+    enable_nsys: bool = False,
+    nsys_bin: str = "nsys",
     tolerance: float | None = None,
     perturbation_check: bool = True,
     measure_performance: bool = True,
 ) -> GateResult:
-    """Run our 4-Gate Verifier (+ optional Modal ncu.2025) on a KernelBench ModelNew candidate.
+    """Run our 4-Gate Verifier (+ optional ncu/nsys) on a KernelBench ModelNew candidate.
 
-    tolerance: when None (the default) the Gate-3 oracle uses the precision-dependent
-        tolerance from upstream KernelBench at the pinned commit -- fp32 -> 1e-4,
-        fp16/bf16 -> 1e-2. Pass a float to force a fixed value; tolerance=1e-2
-        reproduces the v0/v0.1 behaviour this harness originally shipped with.
+    tolerance: when None (the default) the Gate-3 oracle uses an op-aware tolerance:
+        - When INKLING_ALLOW_TF32=1 (default on Hopper): Tensor Core ops (matmul/conv)
+          run TF32-vs-TF32 at rtol=atol=1e-2, while non-matmul/conv FP32 ops stay at
+          strict 1e-4; fp16/bf16 use 1e-2.
+        - When INKLING_ALLOW_TF32=0: all FP32 ops run strict IEEE FP32 at 1e-4.
+        Pass a float to force a fixed value.
 
     perturbation_check: when True (the default) the oracle additionally runs
         perturbation_gate.perturbation_check, which fails any candidate that
-        ignores a parameter the reference reads. See perturbation_gate.py.
+        ignores or mis-scales a live parameter or buffer. See perturbation_gate.py.
     """
+    uses_tc = task_uses_tensor_cores(task.source_code)
     with tempfile.TemporaryDirectory(prefix=f"kb_{task.task_id}_") as tmp:
         tmp_dir = Path(tmp)
         (tmp_dir / "ref_model.py").write_text(task.source_code, encoding="utf-8")
@@ -160,32 +207,40 @@ def verify_kernelbench_candidate(
         )
 
         setup_and_warmup = (
-            "import torch\n"
+            "import os, torch\n"
             "import ref_model, kernel_candidate\n"
+            "_ALLOW_TF32 = os.environ.get('INKLING_ALLOW_TF32', '1').strip().lower() not in ('0', 'false', 'no')\n"
+            "torch.backends.cuda.matmul.allow_tf32 = _ALLOW_TF32\n"
+            "torch.backends.cudnn.allow_tf32 = _ALLOW_TF32\n"
             "torch.manual_seed(42)\n"
             "init_inputs = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_init_inputs()]\n"
-            "inputs = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_inputs()]\n"
+            "ref = ref_model.Model(*init_inputs).cuda().eval()\n"
             "cand = kernel_candidate.ModelNew(*init_inputs).cuda().eval()\n"
+            "cand.load_state_dict(ref.state_dict(), strict=True)\n"
+            "inputs = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_inputs()]\n"
             "with torch.no_grad():\n"
-            "    _ = cand(*inputs)\n"
+            "    _warm_inputs = [x.clone() if isinstance(x, torch.Tensor) else x for x in inputs]\n"
+            "    _ = cand(*_warm_inputs)\n"
         )
         profile_code = setup_and_warmup + (
-            "ref = ref_model.Model(*init_inputs).cuda().eval()\n"
-            "cand.load_state_dict(ref.state_dict(), strict=True)\n"
             "torch.cuda.synchronize()\n"
+            "_prof_inputs = [x.clone() if isinstance(x, torch.Tensor) else x for x in inputs]\n"
             "with torch.no_grad(), torch.cuda.nvtx.range('inkling_candidate'):\n"
-            "    cand(*inputs)\n"
+            "    cand(*_prof_inputs)\n"
             "    torch.cuda.synchronize()\n"
         )
         verify_and_bench = (
             "import os, torch\n"
             "import ref_model, kernel_candidate\n"
             "from statistics import median\n"
-            "_ALLOW_TF32 = os.environ.get('INKLING_ALLOW_TF32', '1').strip() not in ('0', 'false', 'False')\n"
+            "_ALLOW_TF32 = os.environ.get('INKLING_ALLOW_TF32', '1').strip().lower() not in ('0', 'false', 'no')\n"
+            "_USES_TC = " + repr(uses_tc) + "\n"
             "torch.backends.cuda.matmul.allow_tf32 = _ALLOW_TF32\n"
             "torch.backends.cudnn.allow_tf32 = _ALLOW_TF32\n"
-            "# Apples-to-apples TF32-vs-TF32 (1e-2) when _ALLOW_TF32=True, or strict IEEE FP32 (1e-4) when False.\n"
-            "_TOL = {torch.float32: (1e-2 if _ALLOW_TF32 else 1e-4), torch.float16: 1e-2, torch.bfloat16: 1e-2}\n"
+            "# Op-aware precision oracle: TF32-vs-TF32 (1e-2) only for matmul/conv ops when _ALLOW_TF32=True;\n"
+            "# non-Tensor-Core FP32 ops and INKLING_ALLOW_TF32=0 stay at strict IEEE 1e-4.\n"
+            "_FP32_TOL = 1e-2 if (_ALLOW_TF32 and _USES_TC) else 1e-4\n"
+            "_TOL = {torch.float32: _FP32_TOL, torch.float16: 1e-2, torch.bfloat16: 1e-2}\n"
             "_FORCED_TOL = " + repr(tolerance) + "\n"
             "def _tol_for(dtype):\n"
             "    if _FORCED_TOL is not None:\n"
@@ -231,6 +286,7 @@ def verify_kernelbench_candidate(
             "    correct_ok = correct_ok and perturbation_ok\n"
             "baseline_ms = None\n"
             "candidate_ms = None\n"
+            "profiler_top_ops = None\n"
             "if correct_ok and " + repr(measure_performance) + ":\n"
             "    import triton.testing as tt\n"
             "    torch.manual_seed(42)\n"
@@ -246,6 +302,23 @@ def verify_kernelbench_candidate(
             "                samples[name].append(float(tt.do_bench(lambda: model(*values), warmup=25, rep=100)))\n"
             "        baseline_ms = median(samples['reference'])\n"
             "        candidate_ms = median(samples['candidate'])\n"
+            "        try:\n"
+            "            _p_in = [x.clone() if isinstance(x, torch.Tensor) else x for x in inputs]\n"
+            "            with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CUDA]) as prof:\n"
+            "                cand(*_p_in)\n"
+            "                torch.cuda.synchronize()\n"
+            "            evts = [e for e in prof.key_averages() if getattr(e, 'device_time_total', getattr(e, 'cuda_time_total', 0)) > 0]\n"
+            "            evts.sort(key=lambda e: getattr(e, 'device_time_total', getattr(e, 'cuda_time_total', 0)), reverse=True)\n"
+            "            profiler_top_ops = [\n"
+            "                {\n"
+            "                    'name': e.key[:100],\n"
+            "                    'calls': int(e.count),\n"
+            "                    'cuda_us': round(float(getattr(e, 'device_time_total', getattr(e, 'cuda_time_total', 0))), 2),\n"
+            "                }\n"
+            "                for e in evts[:5]\n"
+            "            ]\n"
+            "        except Exception:\n"
+            "            profiler_top_ops = None\n"
             "print(json.dumps({\n"
             "    'correct_ok': bool(correct_ok),\n"
             "    'max_abs_err': float(max_abs_err),\n"
@@ -255,6 +328,7 @@ def verify_kernelbench_candidate(
             "    'perturbation_findings': perturbation_findings,\n"
             "    'baseline_ms': baseline_ms,\n"
             "    'candidate_ms': candidate_ms,\n"
+            "    'profiler_top_ops': profiler_top_ops,\n"
             "}))\n"
         )
         return verify_kernel_candidate(
@@ -265,9 +339,12 @@ def verify_kernelbench_candidate(
             python_bin=python_bin,
             triton_cache_dir=triton_cache_dir,
             enable_ncu=enable_ncu,
+            ncu_if_speedup_below=ncu_if_speedup_below,
             ncu_bin=ncu_bin,
             ncu_profile_code=profile_code,
             ncu_range="inkling_candidate",
+            enable_nsys=enable_nsys,
+            nsys_bin=nsys_bin,
         )
 
 
@@ -315,7 +392,11 @@ def main() -> None:
         "l1_ids": list(STRATIFIED_L1_IDS),
         "l2_ids": list(STRATIFIED_L2_IDS),
         "tasks": [
-            {k: v for k, v in asdict(t).items() if k != "source_code"}
+            {
+                **{k: v for k, v in asdict(t).items() if k != "source_code"},
+                "ast_sha256": ast_sha256(t.source_code),
+                "uses_tensor_cores": task_uses_tensor_cores(t.source_code),
+            }
             for t in tasks
         ],
     }

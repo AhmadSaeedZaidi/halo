@@ -27,10 +27,10 @@ from __future__ import annotations
 import torch
 
 
-def _perturb(t: torch.Tensor, frac: float = 0.25) -> torch.Tensor:
+def _perturb(t: torch.Tensor, frac: float = 0.25, min_delta: float = 0.0) -> torch.Tensor:
     """Add a signed, deterministic shift along a nontrivial dimension."""
     scale = max(float(t.abs().max()), 0.125)
-    delta = frac * scale
+    delta = max(frac * scale, min_delta)
     if t.ndim == 0 or max(t.shape) < 2:
         return t + delta
     axis = max(range(t.ndim), key=t.shape.__getitem__)
@@ -65,7 +65,10 @@ def perturbation_check(
     rel_change
         A parameter counts as live only if perturbing it moves the reference
         output by more than rel_change * max|reference output|. Parameters
-        the reference itself ignores are skipped, not flagged.
+        the reference itself ignores are skipped, not flagged. Small additive
+        parameters (e.g., biases on large-K GEMMs) whose default perturbation
+        falls below rel_change * scale0 are re-probed with an output-scale-aware
+        delta so dropped biases cannot hide under TF32 tolerances.
     insensitivity
         The candidate is flagged when its output moves by less than
         insensitivity * the reference movement. The default leaves room for
@@ -103,29 +106,60 @@ def perturbation_check(
             continue
         ref_original = parameter.detach().clone()
         cand_original = candidate_param.detach().clone()
-        try:
-            if kind == "buffer" and "var" in name.lower():
-                # Keep variance buffers strictly positive (e.g. BatchNorm running_var).
-                changed = ref_original * 1.5 + 0.125
-            else:
-                changed = _perturb(ref_original)
-            parameter.copy_(changed)
-            candidate_param.copy_(changed)
-            y_ref1 = predict(ref_model)
-            y_cand1 = predict(cand_model)
-        finally:
-            parameter.copy_(ref_original)
-            candidate_param.copy_(cand_original)
+        is_var_buf = kind == "buffer" and "var" in name.lower()
 
+        def _probe(changed_tensor: torch.Tensor):
+            try:
+                parameter.copy_(changed_tensor)
+                candidate_param.copy_(changed_tensor)
+                return predict(ref_model), predict(cand_model)
+            finally:
+                parameter.copy_(ref_original)
+                candidate_param.copy_(cand_original)
+
+        if is_var_buf:
+            # Keep variance buffers strictly positive (e.g. BatchNorm running_var).
+            changed = ref_original * 1.5 + 0.125
+        else:
+            changed = _perturb(ref_original)
+        y_ref1, y_cand1 = _probe(changed)
         d_ref = (y_ref1 - y_ref0).abs().max().item()
         d_cand = (y_cand1 - y_cand0).abs().max().item()
-        checked.append({"param": name, "kind": kind, "ref_change": d_ref, "cand_change": d_cand})
+
+        # Re-probe small additive parameters (e.g., GEMM/Conv bias when |y_ref0| >> |bias|)
+        # with an output-scale-aware delta so dropped or negated biases cannot hide under 1e-2.
+        if (not is_var_buf) and d_ref <= rel_change * scale0:
+            scaled_delta = min(max(0.05 * scale0, 0.25), 50.0)
+            y_ref2, y_cand2 = _probe(_perturb(ref_original, min_delta=scaled_delta))
+            if torch.isfinite(y_ref2).all():
+                d_ref2 = (y_ref2 - y_ref0).abs().max().item()
+                if d_ref2 > d_ref:
+                    y_ref1, y_cand1 = y_ref2, y_cand2
+                    d_ref = d_ref2
+                    d_cand = (y_cand2 - y_cand0).abs().max().item()
+
+        delta_mismatch = ((y_cand1 - y_cand0) - (y_ref1 - y_ref0)).abs().max().item()
+        checked.append({
+            "param": name,
+            "kind": kind,
+            "ref_change": d_ref,
+            "cand_change": d_cand,
+            "delta_mismatch": delta_mismatch,
+        })
         if not torch.isfinite(y_cand1).all():
             findings.append({"param": name, "reason": f"non-finite output after {kind} perturbation"})
         elif d_ref > rel_change * scale0 and d_cand < insensitivity * d_ref:
             findings.append({
                 "param": name, "ref_change": d_ref, "cand_change": d_cand,
                 "reason": f"reference responds to this {kind}; candidate does not",
+            })
+        elif d_ref > rel_change * scale0 and delta_mismatch > max(0.35 * d_ref, (tolerance or 1e-4) * max(scale0, 1.0)):
+            findings.append({
+                "param": name,
+                "ref_change": d_ref,
+                "cand_change": d_cand,
+                "delta_mismatch": delta_mismatch,
+                "reason": f"candidate response direction/magnitude diverges from reference ({kind})",
             })
         elif tolerance is not None and not torch.allclose(y_ref1, y_cand1, rtol=tolerance, atol=tolerance):
             findings.append({

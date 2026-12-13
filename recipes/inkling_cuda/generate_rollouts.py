@@ -26,9 +26,21 @@ def generate(args, task):
     choices = result.get("choices", [])
     if len(choices) != args.samples:
         raise RuntimeError(f"{task.task_id}: expected {args.samples} samples, got {len(choices)}")
-    group = {"prompt": prompt, "completions": [[
-        {"role": "assistant", "content": choice["message"].get("content") or ""}
-    ] for choice in choices], "finish_reasons": [choice.get("finish_reason") for choice in choices]}
+    completions = []
+    for choice in choices:
+        msg = {"role": "assistant", "content": choice["message"].get("content") or ""}
+        if choice["message"].get("reasoning_content"):
+            msg["reasoning_content"] = choice["message"]["reasoning_content"]
+        completions.append([msg])
+    group = {
+        "task_id": task.task_id,
+        "source": "vllm_rollout",
+        "turn": 1,
+        "reasoning_effort": "low",
+        "prompt": prompt,
+        "completions": completions,
+        "finish_reasons": [choice.get("finish_reason") for choice in choices],
+    }
     partial = path.with_suffix(".tmp")
     partial.write_text(json.dumps(group) + "\n", encoding="utf-8")
     partial.replace(path)
@@ -45,7 +57,7 @@ def main():
     parser.add_argument("--samples", default=4, type=int)
     parser.add_argument("--concurrency", default=8, type=int)
     parser.add_argument("--temperature", default=0.7, type=float)
-    parser.add_argument("--max-tokens", default=3072, type=int)
+    parser.add_argument("--max-tokens", default=4096, type=int)
     parser.add_argument("--seed", default=42, type=int)
     args = parser.parse_args()
     if urlparse(args.endpoint).hostname not in {"127.0.0.1", "::1", "localhost"}:

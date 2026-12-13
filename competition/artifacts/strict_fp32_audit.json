@@ -1,0 +1,1652 @@
+{
+  "allow_tf32": "0",
+  "tolerance": 0.0001,
+  "models": {
+    "eval_base_strict": {
+      "metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.975,
+        "correct_at_k": 0.6,
+        "fast_1": 0.55,
+        "fast_1_2": 0.3,
+        "mean_speedup": 1.8924,
+        "speedup_correct_only": 3.1539,
+        "geomean_speedup_correct": 1.6249
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.7562255859375,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9998,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 93.125,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.019535064697265625,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.012401580810546875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.7342529296875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 1.539794921875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0012,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.3239,
+          "max_abs_err": 1.8189894035458565e-12,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.4683,
+          "max_abs_err": 1.1920928955078125e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0034,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.082,
+          "max_abs_err": 2.384185791015625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.283,
+          "max_abs_err": 5.960464477539063e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.9626,
+          "max_abs_err": 5.960464477539062e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 36.4709,
+          "max_abs_err": 3.6954879760742188e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 3.04,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.8812,
+          "max_abs_err": 0.003173828125,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.001084446907043457,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.124,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.405,
+          "max_abs_err": 3.6954879760742188e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0013661384582519531,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0206,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.021732330322265625,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.001,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.2897,
+          "max_abs_err": 6.870352109444866e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0029,
+          "max_abs_err": 2.384185791015625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.2904,
+          "max_abs_err": 2.0265579223632812e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0004508495330810547,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0732,
+          "max_abs_err": 2.384185791015625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0006600618362426758,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1663,
+          "max_abs_err": 2.086162567138672e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.005433082580566406,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0010772943496704102,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.2178,
+          "max_abs_err": 1.1920928955078125e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0005178749561309814,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0012186765670776367,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.3503,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1323,
+          "max_abs_err": 5.960464477539063e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "level": 2,
+          "compile_ok": false,
+          "correct_ok": false,
+          "best_speedup": null,
+          "verdict": "not_passing_in_tf32_eval"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 8.1048,
+          "max_abs_err": 2.1517276763916016e-05,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        }
+      ]
+    },
+    "eval_grpo_v3_strict": {
+      "metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 0.575,
+        "fast_1": 0.55,
+        "fast_1_2": 0.225,
+        "mean_speedup": 0.8319,
+        "speedup_correct_only": 1.4467,
+        "geomean_speedup_correct": 1.3188
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.7562255859375,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.2012939453125,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 100.546875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.019535064697265625,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.012401580810546875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.7342529296875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 1.539794921875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0014,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.3073,
+          "max_abs_err": 2.7284841053187847e-12,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.4682,
+          "max_abs_err": 1.1920928955078125e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0033,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0854,
+          "max_abs_err": 2.384185791015625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.4236,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 3.086,
+          "max_abs_err": 5.960464477539062e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 3.5964,
+          "max_abs_err": 3.337860107421875e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.8669,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9025,
+          "max_abs_err": 0.008544921875,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.001084446907043457,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.2157,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0005,
+          "max_abs_err": 5.960464477539062e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0013661384582519531,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0001,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.021732330322265625,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0209,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1267,
+          "max_abs_err": 6.830754983866427e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.010866165161132812,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1869,
+          "max_abs_err": 2.1457672119140625e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.007466316223144531,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0358,
+          "max_abs_err": 3.5762786865234375e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0006600618362426758,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1761,
+          "max_abs_err": 2.086162567138672e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.005433082580566406,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0010772943496704102,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.2177,
+          "max_abs_err": 1.1920928955078125e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0005178749561309814,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0012186765670776367,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.3503,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1321,
+          "max_abs_err": 5.960464477539063e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0579,
+          "max_abs_err": 5.960464477539063e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0134,
+          "max_abs_err": 9.5367431640625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        }
+      ]
+    },
+    "eval_sft_v3_strict": {
+      "metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.95,
+        "correct_at_k": 0.575,
+        "fast_1": 0.425,
+        "fast_1_2": 0.15,
+        "mean_speedup": 0.7742,
+        "speedup_correct_only": 1.3464,
+        "geomean_speedup_correct": 1.2392
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.7562255859375,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9998,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 115.28125,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.019535064697265625,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.012401580810546875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.7342529296875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 1.539794921875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0011,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.3056,
+          "max_abs_err": 2.7284841053187847e-12,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.4679,
+          "max_abs_err": 1.1920928955078125e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0032,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0808,
+          "max_abs_err": 2.384185791015625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.4124,
+          "max_abs_err": 5.960464477539063e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 3.0862,
+          "max_abs_err": 5.960464477539062e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 3.0415,
+          "max_abs_err": 3.337860107421875e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.2186,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.8309,
+          "max_abs_err": 0.00146484375,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.001084446907043457,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0111,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0008,
+          "max_abs_err": 5.364418029785156e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0013661384582519531,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9994,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0069,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "verdict": "not_passing_in_tf32_eval"
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "verdict": "not_passing_in_tf32_eval"
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1811,
+          "max_abs_err": 1.9073486328125e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "level": 2,
+          "compile_ok": false,
+          "correct_ok": false,
+          "best_speedup": null,
+          "verdict": "not_passing_in_tf32_eval"
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0384,
+          "max_abs_err": 3.5762786865234375e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0006600618362426758,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1484,
+          "max_abs_err": 2.086162567138672e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.005433082580566406,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9997,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0002,
+          "max_abs_err": 1.1920928955078125e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0005178749561309814,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0012186765670776367,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0012896060943603516,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1324,
+          "max_abs_err": 5.960464477539063e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9998,
+          "max_abs_err": 1.4901161193847656e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "level": 2,
+          "compile_ok": false,
+          "correct_ok": false,
+          "best_speedup": null,
+          "verdict": "not_passing_in_tf32_eval"
+        }
+      ]
+    },
+    "eval_grpo_v4_strict": {
+      "metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 0.55,
+        "fast_1": 0.425,
+        "fast_1_2": 0.2,
+        "mean_speedup": 0.7565,
+        "speedup_correct_only": 1.3754,
+        "geomean_speedup_correct": 1.2342
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.7562255859375,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.2012939453125,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 100.546875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.019535064697265625,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.012401580810546875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.7342529296875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 1.539794921875,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0027,
+          "max_abs_err": 2.384185791015625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.3166,
+          "max_abs_err": 2.2737367544323206e-12,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.4687,
+          "max_abs_err": 1.1920928955078125e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.003,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0853,
+          "max_abs_err": 2.384185791015625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.4152,
+          "max_abs_err": 5.960464477539063e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 3.0852,
+          "max_abs_err": 5.960464477539062e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 3.0423,
+          "max_abs_err": 3.337860107421875e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 2.2512,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.8117,
+          "max_abs_err": 0.008544921875,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.001084446907043457,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1479,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "level": 1,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9999,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0013661384582519531,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.00014762580394744873,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.021732330322265625,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9806,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.4187,
+          "max_abs_err": 4.7972704919629905e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.010866165161132812,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1812,
+          "max_abs_err": 2.1457672119140625e-06,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.007465362548828125,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0345,
+          "max_abs_err": 2.384185791015625e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0006600618362426758,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1773,
+          "max_abs_err": 2.086162567138672e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.005433082580566406,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0010772943496704102,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.3339,
+          "max_abs_err": 3.5762786865234375e-07,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0005178749561309814,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "max_abs_err": 0.0012186765670776367,
+          "perturbation_ok": true,
+          "verdict": "numerical_error"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.3508,
+          "max_abs_err": 0.0,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.1321,
+          "max_abs_err": 5.960464477539063e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 0.9349,
+          "max_abs_err": 1.4901161193847656e-08,
+          "perturbation_ok": true,
+          "verdict": "verified_correct"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "level": 2,
+          "compile_ok": true,
+          "correct_ok": true,
+          "best_speedup": 1.0847,
+          "max_abs_err": 1.8894672393798828e-05,
+          "perturbation_ok": true,
+          "verdict": "verified_speedup"
+        }
+      ]
+    }
+  }
+}

@@ -1,7 +1,11 @@
-# Stage 3 Strict-Oracle Offline GRPO (DAPO) v4 on 1x H200 (141 GB)
-# Base: merged SFT v3 strict (GRPO v3 Tri-Arch + SFT v3 Conv/Precision/Contract/Repair)
-# Dataset: strict 1e-4 + perturbation-gate rescored Tri-Arch groups + fresh Conv/GEMM rollouts
-model_name_or_path: /workspace/merged/inkling2-mini-sft-v3-strict
+# Stage 4 Strict-Oracle Multi-Turn Offline GRPO (DAPO) v4 on 1x H200 (141 GB)
+# Base: merged GRPO v3 (100% Turn-3 correct, 40/40 native <|content_thinking|>, 0 format failures;
+#       branched directly from grpo-v3 after sft-v3-strict failed the Stage 2 Gate due to non-ModelNew SFT rows)
+# Dataset: task-grouped DatasetDict (zero cross-turn task leakage) combining:
+#   - Rescored Tri-Arch Turn-1 groups (H200 TF32-vs-TF32 + op-aware 1e-4 + output-scale perturbation gate)
+#   - Fresh grpo-v3 Turn-1 rollouts (Conv/GEMM/L2)
+#   - Fresh 2-Turn Profiler-Guided Optimization & Failure-Repair rollouts (with real H200 NCU/torch.profiler telemetry)
+model_name_or_path: /workspace/merged/inkling2-mini-grpo-v3
 pad_token: "<|endoftext|>"
 moe_balancing: none
 
@@ -11,12 +15,15 @@ lora_alpha: 32
 lora_dropout: 0.0
 lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
 
-dataset:
-  - /workspace/datasets/inkling_cuda_offline_grpo_strict_v4.jsonl
-test_size: 0.05
+dataset: /workspace/datasets/inkling_cuda_offline_grpo_strict_v4_ds
+reasoning_effort_field: reasoning_effort
 
 loss_type: dapo
+advantage_method: z_norm
+kl_beta: 0.02
 initial_min_log_prob: -0.5
+drop_degenerate_groups: true
+use_chunked_grpo_logprobs: true
 
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
@@ -24,12 +31,15 @@ gradient_accumulation_steps: 4
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: true
+optim: adamw_torch_fused
+bf16: true
 learning_rate: 5.0e-06
 weight_decay: 0.01
+max_grad_norm: 1.0
 lr_scheduler_type: cosine
 warmup_steps: 3
 num_train_epochs: 2.0
-max_prompt_length: 2048
+max_prompt_length: 4096
 max_completion_length: 4096
 seed: 42
 
@@ -38,9 +48,12 @@ remove_unused_columns: false
 dataloader_drop_last: false
 
 output_dir: /workspace/checkpoints/inkling2-mini-cuda-grpo-v4-strict
+overwrite_output_dir: true
 save_strategy: epoch
 eval_strategy: epoch
 save_total_limit: 2
 save_only_model: true
 logging_steps: 1
+logging_first_step: true
+log_decoded_samples: true
 report_to: none

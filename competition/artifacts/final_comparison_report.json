@@ -1,0 +1,167 @@
+{
+  "oracle_id": "h200-tf32-pertgate-v2",
+  "models": {
+    "eval_base_strict": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.975,
+        "correct_at_k": 0.975,
+        "fast_1": 0.575,
+        "fast_1_2": 0.35,
+        "mean_speedup": 2.0856,
+        "speedup_correct_only": 2.1391,
+        "geomean_speedup_correct": 1.1532
+      },
+      "diagnostics": {
+        "conv_total": 13,
+        "conv_passed": 12,
+        "improved_speedup_tasks": 19,
+        "rolled_back_tasks": 15,
+        "perturbation_failures_total": 1,
+        "truncated_turns_total": 12
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.8,
+        "correct_at_k": 0.75,
+        "fast_1": 0.325,
+        "fast_1_2": 0.175,
+        "mean_speedup": 1.6882,
+        "speedup_correct_only": 2.2509,
+        "geomean_speedup_correct": 0.9883
+      }
+    },
+    "eval_grpo_v3_strict": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 1.0,
+        "fast_1": 0.55,
+        "fast_1_2": 0.3,
+        "mean_speedup": 1.154,
+        "speedup_correct_only": 1.154,
+        "geomean_speedup_correct": 0.9434
+      },
+      "diagnostics": {
+        "conv_total": 13,
+        "conv_passed": 13,
+        "improved_speedup_tasks": 16,
+        "rolled_back_tasks": 17,
+        "perturbation_failures_total": 2,
+        "truncated_turns_total": 2
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.9,
+        "correct_at_k": 0.7,
+        "fast_1": 0.3,
+        "fast_1_2": 0.2,
+        "mean_speedup": 0.7224,
+        "speedup_correct_only": 1.032,
+        "geomean_speedup_correct": 0.7563
+      }
+    },
+    "eval_sft_v3_strict": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.95,
+        "correct_at_k": 0.9,
+        "fast_1": 0.425,
+        "fast_1_2": 0.25,
+        "mean_speedup": 1.0256,
+        "speedup_correct_only": 1.1395,
+        "geomean_speedup_correct": 0.9357
+      },
+      "diagnostics": {
+        "conv_total": 13,
+        "conv_passed": 13,
+        "improved_speedup_tasks": 13,
+        "rolled_back_tasks": 18,
+        "perturbation_failures_total": 0,
+        "truncated_turns_total": 4
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.575,
+        "correct_at_k": 0.55,
+        "fast_1": 0.225,
+        "fast_1_2": 0.15,
+        "mean_speedup": 0.5486,
+        "speedup_correct_only": 0.9974,
+        "geomean_speedup_correct": 0.7313
+      }
+    },
+    "eval_grpo_v4_strict": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 1.0,
+        "fast_1": 0.5,
+        "fast_1_2": 0.325,
+        "mean_speedup": 1.1038,
+        "speedup_correct_only": 1.1038,
+        "geomean_speedup_correct": 0.8704
+      },
+      "diagnostics": {
+        "conv_total": 13,
+        "conv_passed": 13,
+        "improved_speedup_tasks": 20,
+        "rolled_back_tasks": 16,
+        "perturbation_failures_total": 2,
+        "truncated_turns_total": 3
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.825,
+        "correct_at_k": 0.725,
+        "fast_1": 0.375,
+        "fast_1_2": 0.25,
+        "mean_speedup": 0.7967,
+        "speedup_correct_only": 1.0989,
+        "geomean_speedup_correct": 0.7767
+      }
+    }
+  },
+  "strict_fp32_audit": {
+    "eval_base_strict": {
+      "num_tasks": 40,
+      "compile_at_k": 0.975,
+      "correct_at_k": 0.6,
+      "fast_1": 0.55,
+      "fast_1_2": 0.3,
+      "mean_speedup": 1.8924,
+      "speedup_correct_only": 3.1539,
+      "geomean_speedup_correct": 1.6249
+    },
+    "eval_grpo_v3_strict": {
+      "num_tasks": 40,
+      "compile_at_k": 1.0,
+      "correct_at_k": 0.575,
+      "fast_1": 0.55,
+      "fast_1_2": 0.225,
+      "mean_speedup": 0.8319,
+      "speedup_correct_only": 1.4467,
+      "geomean_speedup_correct": 1.3188
+    },
+    "eval_sft_v3_strict": {
+      "num_tasks": 40,
+      "compile_at_k": 0.95,
+      "correct_at_k": 0.575,
+      "fast_1": 0.425,
+      "fast_1_2": 0.15,
+      "mean_speedup": 0.7742,
+      "speedup_correct_only": 1.3464,
+      "geomean_speedup_correct": 1.2392
+    },
+    "eval_grpo_v4_strict": {
+      "num_tasks": 40,
+      "compile_at_k": 1.0,
+      "correct_at_k": 0.55,
+      "fast_1": 0.425,
+      "fast_1_2": 0.2,
+      "mean_speedup": 0.7565,
+      "speedup_correct_only": 1.3754,
+      "geomean_speedup_correct": 1.2342
+    }
+  }
+}

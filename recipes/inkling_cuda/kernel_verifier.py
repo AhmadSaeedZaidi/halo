@@ -40,6 +40,7 @@ from typing import Any
 
 DEFAULT_NCU_METRICS = ",".join(
     [
+        "gpu__time_duration.sum",
         "sm__throughput.avg.pct_of_peak_sustained_elapsed",
         "dram__throughput.avg.pct_of_peak_sustained_elapsed",
         "l1tex__t_sector_hit_rate.pct",
@@ -63,12 +64,15 @@ class GateResult:
     gate3_max_abs_err: float | None = None
     gate3_edge_cases_passed: int = 0
     gate3_edge_cases_total: int = 0
+    gate3_perturbation_ok: bool | None = None
+    gate3_perturbation_findings: list[dict[str, Any]] | None = None
     gate4_baseline_ms: float | None = None
     gate4_candidate_ms: float | None = None
     gate4_speedup: float | None = None
     gate4_achieved_gbps: float | None = None
     gate4_profiler_top_ops: list[dict[str, Any]] | None = None
-    gate4_ncu_metrics: dict[str, str] | None = None
+    gate4_ncu_metrics: dict[str, Any] | None = None
+    gate4_nsys_summary: dict[str, Any] | None = None
     reward: float = 0.0
     verdict: str = "pending"
     error_detail: str = ""
@@ -218,8 +222,15 @@ def _last_json_line(text: str) -> dict[str, Any] | None:
     return None
 
 
-def _parse_ncu_raw_csv(stdout: str) -> dict[str, str]:
-    """Parse `ncu --page raw --csv` output into a flat `{metric: value}` dict."""
+def _to_float(val: Any) -> float:
+    try:
+        return float(str(val).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _parse_ncu_raw_csv(stdout: str) -> dict[str, Any]:
+    """Parse `ncu --page raw --csv` across multiple launches and select the dominant kernel."""
     lines = [line for line in stdout.splitlines() if line.strip() and not line.startswith("==")]
     header = next(
         (i for i, line in enumerate(lines) if line.lstrip().startswith(('"ID",', 'ID,'))
@@ -229,19 +240,49 @@ def _parse_ncu_raw_csv(stdout: str) -> dict[str, str]:
     if header is None:
         return {}
     reader = csv.DictReader(io.StringIO("\n".join(lines[header:])))
-    metrics: dict[str, str] = {}
+    skip_cols = {"ID", "Process ID", "Process Name", "Host Name", "Context", "Stream", "Block Size", "Grid Size"}
+    records: list[dict[str, str]] = []
     for row in reader:
         # Skip units row (where ID is blank)
         if not (row.get("ID") or "").strip().isdigit():
             continue
+        rec: dict[str, str] = {}
         for k, v in row.items():
             if not k or v is None or not str(v).strip():
                 continue
-            if k in ("ID", "Process ID", "Process Name", "Host Name", "Context", "Stream", "Block Size", "Grid Size"):
+            ks = k.strip()
+            if ks in skip_cols:
                 continue
-            metrics[k.strip()] = str(v).strip()
-        break
-    return metrics
+            rec[ks] = str(v).strip()
+        if rec:
+            records.append(rec)
+    if not records:
+        return {}
+
+    # Rank launches by GPU duration (descending); fall back to first non-helper launch if duration missing
+    def _rank_key(rec: dict[str, str]) -> tuple[float, int]:
+        dur = _to_float(rec.get("gpu__time_duration.sum"))
+        kname = rec.get("Kernel Name", "").lower()
+        is_helper = any(tok in kname for tok in ("fill_functor", "vectorized_elementwise_kernel", "direct_copy"))
+        return (dur, 0 if is_helper else 1)
+
+    ranked = sorted(records, key=_rank_key, reverse=True)
+    best = dict(ranked[0])
+    top_kernels = []
+    for rec in ranked[:3]:
+        top_kernels.append({
+            "kernel": rec.get("Kernel Name", "")[:120],
+            "duration": rec.get("gpu__time_duration.sum", ""),
+            "sm_pct": rec.get("sm__throughput.avg.pct_of_peak_sustained_elapsed", ""),
+            "dram_pct": rec.get("dram__throughput.avg.pct_of_peak_sustained_elapsed", ""),
+            "occ_pct": rec.get("sm__warps_active.avg.pct_of_peak_sustained_active", ""),
+            "regs": rec.get("launch__registers_per_thread", ""),
+            "smem_dyn": rec.get("launch__shared_mem_per_block_dynamic", ""),
+        })
+    best["ncu_kernel_name"] = best.get("Kernel Name", "")[:160]
+    best["ncu_kernel_launches"] = len(records)
+    best["ncu_top_kernels"] = top_kernels
+    return best
 
 
 def _run_ncu_profile(
@@ -254,8 +295,9 @@ def _run_ncu_profile(
     ncu_metrics: str = DEFAULT_NCU_METRICS,
     timeout_s: float = 120.0,
     ncu_range: str | None = None,
-) -> dict[str, str]:
-    """Run Modal-compatible `ncu.2025` hardware-counter profiling on a single kernel launch."""
+    ncu_launch_count: int = 16,
+) -> dict[str, Any]:
+    """Run `ncu` hardware-counter profiling across up to `ncu_launch_count` launches in the NVTX range."""
     env = os.environ.copy()
     env["TRITON_CACHE_DIR"] = triton_cache_dir
     with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
@@ -266,7 +308,7 @@ def _run_ncu_profile(
         "--clock-control",
         "none",
         "--launch-count",
-        "1",
+        str(ncu_launch_count),
         "--metrics",
         ncu_metrics,
         "--page",
@@ -288,7 +330,8 @@ def _run_ncu_profile(
             check=False,
         )
         if proc.returncode != 0:
-            return {"ncu_error": (proc.stderr or proc.stdout or f"rc={proc.returncode}")[-300:]}
+            err_tail = (proc.stderr or proc.stdout or f"rc={proc.returncode}")[-300:]
+            return {"ncu_error": err_tail}
         metrics = _parse_ncu_raw_csv(proc.stdout or "")
         return metrics or {"ncu_error": "No hardware-counter records for the selected launch"}
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -298,6 +341,68 @@ def _run_ncu_profile(
             script_path.unlink(missing_ok=True)
         except OSError:
             pass
+
+
+def _run_nsys_summary(
+    code: str,
+    *,
+    python_bin: str,
+    triton_cache_dir: str,
+    nsys_bin: str = "nsys",
+    timeout_s: float = 90.0,
+) -> dict[str, Any]:
+    """Run lightweight `nsys profile --stats=true` to summarize CUDA kernel launches & API overhead."""
+    env = os.environ.copy()
+    env["TRITON_CACHE_DIR"] = triton_cache_dir
+    with tempfile.TemporaryDirectory(prefix="halo_nsys_") as td:
+        td_path = Path(td)
+        script_path = td_path / "profile_nsys.py"
+        script_path.write_text(code, encoding="utf-8")
+        out_base = td_path / "trace"
+        cmd = [
+            nsys_bin,
+            "profile",
+            "--trace=cuda,nvtx",
+            "--stats=true",
+            "--force-overwrite=true",
+            "-o",
+            str(out_base),
+            python_bin,
+            str(script_path),
+        ]
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=timeout_s,
+                env=env,
+                check=False,
+            )
+            if proc.returncode != 0:
+                return {"nsys_error": (proc.stderr or proc.stdout or f"rc={proc.returncode}")[-300:]}
+            out = proc.stdout or ""
+            # Extract compact cuda_gpu_kern_sum + cuda_api_sum snippets
+            sections: dict[str, list[str]] = {}
+            cur = None
+            for line in out.splitlines():
+                if "cuda_gpu_kern_sum" in line or "CUDA GPU Kernel Summary" in line:
+                    cur = "gpu_kern_sum"
+                    sections[cur] = []
+                elif "cuda_api_sum" in line or "CUDA API Summary" in line:
+                    cur = "cuda_api_sum"
+                    sections[cur] = []
+                elif "nvtx_sum" in line or "NVTX Range Summary" in line:
+                    cur = "nvtx_sum"
+                    sections[cur] = []
+                elif cur is not None:
+                    if line.strip().startswith("Processing") or (not line.strip() and len(sections[cur]) > 3):
+                        cur = None
+                    elif len(sections[cur]) < 8:
+                        sections[cur].append(line.rstrip())
+            return sections or {"nsys_tail": out[-400:]}
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return {"nsys_error": str(exc)[:300]}
 
 
 def verify_kernel_candidate(
@@ -311,11 +416,14 @@ def verify_kernel_candidate(
     compile_timeout_s: float = 120.0,
     bench_timeout_s: float = 90.0,
     enable_ncu: bool = False,
+    ncu_if_speedup_below: float | None = None,
     ncu_bin: str = "ncu",
     ncu_kernel_regex: str | None = None,
     ncu_metrics: str = DEFAULT_NCU_METRICS,
     ncu_profile_code: str | None = None,
     ncu_range: str | None = None,
+    enable_nsys: bool = False,
+    nsys_bin: str = "nsys",
 ) -> GateResult:
     """Execute all 4 gates in isolated subprocesses with compile/warm separation."""
     res = GateResult()
@@ -365,6 +473,8 @@ def verify_kernel_candidate(
     res.gate3_max_abs_err = j3.get("max_abs_err")
     res.gate3_edge_cases_passed = int(j3.get("edge_passed", 0))
     res.gate3_edge_cases_total = int(j3.get("edge_total", 0))
+    res.gate3_perturbation_ok = j3.get("perturbation_ok")
+    res.gate3_perturbation_findings = j3.get("perturbation_findings")
     if not res.gate3_correct_ok:
         res.verdict = "numerical_error"
         res.error_detail = str(
@@ -379,23 +489,37 @@ def verify_kernel_candidate(
         res.gate4_speedup = round(float(res.gate4_baseline_ms) / float(res.gate4_candidate_ms), 4)
     res.gate4_achieved_gbps = j3.get("achieved_gbps")
     res.gate4_profiler_top_ops = j3.get("profiler_top_ops")
-    if enable_ncu:
+    should_profile = (
+        ncu_if_speedup_below is None
+        or res.gate4_speedup is None
+        or res.gate4_speedup < ncu_if_speedup_below
+    )
+    if (enable_ncu or enable_nsys) and should_profile:
         profile_script = compile_script
         if ncu_profile_code is not None:
             profile_script = _COMPILE_HARNESS_TEMPLATE.format(
                 halo_root=halo_root,
                 setup_and_warmup_code=textwrap.indent(ncu_profile_code.strip(), "    ").lstrip(),
             )
-        res.gate4_ncu_metrics = _run_ncu_profile(
-            profile_script,
-            python_bin=python_bin,
-            triton_cache_dir=triton_cache_dir,
-            ncu_bin=ncu_bin,
-            ncu_kernel_regex=ncu_kernel_regex,
-            ncu_metrics=ncu_metrics,
-            timeout_s=bench_timeout_s,
-            ncu_range=ncu_range,
-        )
+        if enable_ncu:
+            res.gate4_ncu_metrics = _run_ncu_profile(
+                profile_script,
+                python_bin=python_bin,
+                triton_cache_dir=triton_cache_dir,
+                ncu_bin=ncu_bin,
+                ncu_kernel_regex=ncu_kernel_regex,
+                ncu_metrics=ncu_metrics,
+                timeout_s=bench_timeout_s,
+                ncu_range=ncu_range,
+            )
+        if enable_nsys:
+            res.gate4_nsys_summary = _run_nsys_summary(
+                profile_script,
+                python_bin=python_bin,
+                triton_cache_dir=triton_cache_dir,
+                nsys_bin=nsys_bin,
+                timeout_s=bench_timeout_s,
+            )
     res.reward = compute_verifiable_reward(
         compile_ok=res.gate2_compile_ok,
         correct_ok=res.gate3_correct_ok,
