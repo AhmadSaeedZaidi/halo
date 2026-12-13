@@ -147,7 +147,9 @@ __global__ void cute_tiled_sgemm_kernel(
         __syncthreads();
         #pragma unroll
         for (int k = 0; k < BK; ++k) {
-            acc = fmaf(sA(ty, k), sB(k, tx), acc);
+            float a = static_cast<float>(cute::tfloat32_t(sA(ty, k)));
+            float b = static_cast<float>(cute::tfloat32_t(sB(k, tx)));
+            acc = fmaf(a, b, acc);
         }
         __syncthreads();
     }
@@ -180,7 +182,7 @@ def _get_ext():
     if _EXT is None:
         cutlass_inc = os.path.join(os.environ.get("CUTLASS_PATH", "/workspace/cutlass"), "include")
         _EXT = load_inline(
-            name="p1_smoke_cute_sgemm_v1",
+            name="p1_smoke_cute_sgemm_v2",
             cpp_sources=_CPP_DECL,
             cuda_sources=_CUDA_SRC,
             functions=["cute_sgemm_forward"],
