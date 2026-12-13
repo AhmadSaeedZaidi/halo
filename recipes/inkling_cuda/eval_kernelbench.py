@@ -62,10 +62,13 @@ def ensure_kernelbench_checkout(repo_dir: Path, commit_sha: str | None = None) -
             check=True,
         )
     if commit_sha:
-        subprocess.run(
-            ["git", "-c", "safe.directory=*", "-C", str(repo_dir), "checkout", commit_sha],
-            check=True,
+        git = ["git", "-c", "safe.directory=*", "-C", str(repo_dir)]
+        available = subprocess.run(
+            [*git, "cat-file", "-e", f"{commit_sha}^{{commit}}"], capture_output=True,
         )
+        if available.returncode:
+            subprocess.run([*git, "fetch", "--depth", "1", "origin", commit_sha], check=True)
+        subprocess.run([*git, "checkout", "--detach", commit_sha], check=True)
     proc = subprocess.run(
         ["git", "-c", "safe.directory=*", "-C", str(repo_dir), "rev-parse", "HEAD"],
         capture_output=True,
@@ -134,6 +137,7 @@ def verify_kernelbench_candidate(
     ncu_bin: str = "ncu",
     tolerance: float | None = None,
     perturbation_check: bool = True,
+    measure_performance: bool = True,
 ) -> GateResult:
     """Run our 4-Gate Verifier (+ optional Modal ncu.2025) on a KernelBench ModelNew candidate.
 
@@ -165,9 +169,20 @@ def verify_kernelbench_candidate(
             "with torch.no_grad():\n"
             "    _ = cand(*inputs)\n"
         )
+        profile_code = setup_and_warmup + (
+            "ref = ref_model.Model(*init_inputs).cuda().eval()\n"
+            "cand.load_state_dict(ref.state_dict(), strict=True)\n"
+            "torch.cuda.synchronize()\n"
+            "with torch.no_grad(), torch.cuda.nvtx.range('inkling_candidate'):\n"
+            "    cand(*inputs)\n"
+            "    torch.cuda.synchronize()\n"
+        )
         verify_and_bench = (
             "import torch\n"
             "import ref_model, kernel_candidate\n"
+            "from statistics import median\n"
+            "torch.backends.cuda.matmul.allow_tf32 = False\n"
+            "torch.backends.cudnn.allow_tf32 = False\n"
             "# Upstream KernelBench PRECISION_TOLERANCES at the pinned commit.\n"
             "_TOL = {torch.float32: 1e-4, torch.float16: 1e-2, torch.bfloat16: 1e-2}\n"
             "_FORCED_TOL = " + repr(tolerance) + "\n"
@@ -179,10 +194,7 @@ def verify_kernelbench_candidate(
             "init_inputs = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_init_inputs()]\n"
             "ref = ref_model.Model(*init_inputs).cuda().eval()\n"
             "cand = kernel_candidate.ModelNew(*init_inputs).cuda().eval()\n"
-            "try:\n"
-            "    cand.load_state_dict(ref.state_dict(), strict=False)\n"
-            "except Exception:\n"
-            "    pass\n"
+            "cand.load_state_dict(ref.state_dict(), strict=True)\n"
             "max_err = 0.0\n"
             "edge_passed = 0\n"
             "edge_total = 3\n"
@@ -190,10 +202,15 @@ def verify_kernelbench_candidate(
             "    torch.manual_seed(seed)\n"
             "    inputs = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_inputs()]\n"
             "    with torch.no_grad():\n"
-            "        y_ref = ref(*inputs)\n"
+            "        ref_inputs = [x.clone() if isinstance(x, torch.Tensor) else x for x in inputs]\n"
+            "        y_ref = ref(*ref_inputs)\n"
             "        y_cand = cand(*inputs)\n"
-            "    if not torch.isfinite(y_cand).all():\n"
-            "        raise RuntimeError('NaN/Inf in candidate output')\n"
+            "    if y_cand.shape != y_ref.shape or y_cand.dtype != y_ref.dtype:\n"
+            "        raise RuntimeError(f'output contract mismatch: {y_cand.shape}/{y_cand.dtype} vs {y_ref.shape}/{y_ref.dtype}')\n"
+            "    if not torch.isfinite(y_cand).all() or not torch.isfinite(y_ref).all():\n"
+            "        raise RuntimeError('NaN/Inf in reference or candidate output')\n"
+            "    if any(isinstance(a, torch.Tensor) and not torch.equal(a, b) for a, b in zip(ref_inputs, inputs)):\n"
+            "        raise RuntimeError('candidate input mutation differs from the reference')\n"
             "    err = (y_ref.float() - y_cand.float()).abs().max().item()\n"
             "    max_err = max(max_err, err)\n"
             "    _t = _tol_for(y_ref.dtype)\n"
@@ -207,19 +224,27 @@ def verify_kernelbench_candidate(
             "    import perturbation_gate\n"
             "    torch.manual_seed(42)\n"
             "    _ins = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_inputs()]\n"
-            "    _pc = perturbation_gate.perturbation_check(ref, cand, tuple(_ins))\n"
+            "    _pc = perturbation_gate.perturbation_check(ref, cand, tuple(_ins), tolerance=_tol_for(y_ref.dtype))\n"
             "    perturbation_ok = bool(_pc['ok'])\n"
             "    perturbation_findings = _pc['findings']\n"
             "    correct_ok = correct_ok and perturbation_ok\n"
             "baseline_ms = None\n"
             "candidate_ms = None\n"
-            "if correct_ok:\n"
+            "if correct_ok and " + repr(measure_performance) + ":\n"
             "    import triton.testing as tt\n"
             "    torch.manual_seed(42)\n"
             "    inputs = [x.cuda() if isinstance(x, torch.Tensor) else x for x in ref_model.get_inputs()]\n"
             "    with torch.no_grad():\n"
-            "        baseline_ms = float(tt.do_bench(lambda: ref(*inputs), warmup=25, rep=100))\n"
-            "        candidate_ms = float(tt.do_bench(lambda: cand(*inputs), warmup=25, rep=100))\n"
+            "        models = {'reference': ref, 'candidate': cand}\n"
+            "        samples = {name: [] for name in models}\n"
+            "        for repeat in range(3):\n"
+            "            order = tuple(models) if repeat % 2 == 0 else tuple(reversed(models))\n"
+            "            for name in order:\n"
+            "                model = models[name]\n"
+            "                values = [x.clone() if isinstance(x, torch.Tensor) else x for x in inputs]\n"
+            "                samples[name].append(float(tt.do_bench(lambda: model(*values), warmup=25, rep=100)))\n"
+            "        baseline_ms = median(samples['reference'])\n"
+            "        candidate_ms = median(samples['candidate'])\n"
             "print(json.dumps({\n"
             "    'correct_ok': bool(correct_ok),\n"
             "    'max_abs_err': float(max_abs_err),\n"
@@ -240,6 +265,8 @@ def verify_kernelbench_candidate(
             triton_cache_dir=triton_cache_dir,
             enable_ncu=enable_ncu,
             ncu_bin=ncu_bin,
+            ncu_profile_code=profile_code,
+            ncu_range="inkling_candidate",
         )
 
 

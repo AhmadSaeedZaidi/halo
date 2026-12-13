@@ -1,0 +1,48 @@
+# Stage 2 Strict-Oracle SFT v3 on 1x H200 (141 GB)
+# Base: merged thinkingmachines/Inkling-2-Mini + SFT v2 + SDPG v2 + GRPO v2 + GRPO v3 (Tri-Arch)
+# Dataset: 375 rows = 225 new strict-oracle rows (85 conv + 50 3-turn repair + 50 contract + 40 precision)
+#                     + 150 clean replay rows (all 1e-2 rows excluded)
+model_name_or_path: /workspace/merged/inkling2-mini-grpo-v3
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+  - /workspace/datasets/inkling_cuda_sft_v3_strict.jsonl
+conversation_field: messages
+assistant_message_template: "<|message_model|>"
+test_size: 0.05
+dataset_num_proc: 8
+
+packing: true
+eval_packing: false
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+optim: adamw_torch_fused
+bf16: true
+
+learning_rate: 2.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 5
+num_train_epochs: 3.0
+seed: 42
+
+output_dir: /workspace/checkpoints/inkling2-mini-cuda-sft-v3-strict
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+report_to: none
+dataloader_num_workers: 4
+dataloader_pin_memory: true

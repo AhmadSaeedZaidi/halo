@@ -83,3 +83,7 @@
 
 - On single-shot `pass@1` at `4096` tokens, Tri-Arch GRPO v3 showed mild CoT verbosity drift (`14/40` tasks truncated before finishing code, yielding `27.5% correct@1` vs `45.0%` for GRPO v2 at `6144` tokens on A100). With 2 turns of compiler/numerical/speedup feedback, Tri-Arch GRPO v3 surged to `65.0%` correct / `57.5%` `fast_1` / `1.684×` geomean.
 - Both checkpoints (`grpo-v2/checkpoint-123` for single-shot and `grpo-v3/checkpoint-250` for multi-turn Tri-Arch) and all 4 JSON reports are preserved in `Rolaficus/halo-runs` and `competition/artifacts/`.
+
+## Acknowledgment
+
+AhmadSaeedZaidi confirmed the Halo Competition participant acknowledgment on 2026-12-12.

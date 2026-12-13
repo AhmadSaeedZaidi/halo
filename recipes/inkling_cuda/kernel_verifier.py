@@ -220,10 +220,15 @@ def _last_json_line(text: str) -> dict[str, Any] | None:
 
 def _parse_ncu_raw_csv(stdout: str) -> dict[str, str]:
     """Parse `ncu --page raw --csv` output into a flat `{metric: value}` dict."""
-    lines = [ln for ln in stdout.splitlines() if ln.strip() and not ln.startswith("==")]
-    if len(lines) < 2:
+    lines = [line for line in stdout.splitlines() if line.strip() and not line.startswith("==")]
+    header = next(
+        (i for i, line in enumerate(lines) if line.lstrip().startswith(('"ID",', 'ID,'))
+         and 'Kernel Name' in line),
+        None,
+    )
+    if header is None:
         return {}
-    reader = csv.DictReader(io.StringIO("\n".join(lines)))
+    reader = csv.DictReader(io.StringIO("\n".join(lines[header:])))
     metrics: dict[str, str] = {}
     for row in reader:
         # Skip units row (where ID is blank)
@@ -248,6 +253,7 @@ def _run_ncu_profile(
     ncu_kernel_regex: str | None = None,
     ncu_metrics: str = DEFAULT_NCU_METRICS,
     timeout_s: float = 120.0,
+    ncu_range: str | None = None,
 ) -> dict[str, str]:
     """Run Modal-compatible `ncu.2025` hardware-counter profiling on a single kernel launch."""
     env = os.environ.copy()
@@ -267,6 +273,8 @@ def _run_ncu_profile(
         "raw",
         "--csv",
     ]
+    if ncu_range:
+        cmd.extend(["--nvtx", "--nvtx-include", f"{ncu_range}/"])
     if ncu_kernel_regex:
         cmd.extend(["--kernel-name", f"regex:{ncu_kernel_regex}"])
     cmd.extend([python_bin, str(script_path)])
@@ -281,7 +289,8 @@ def _run_ncu_profile(
         )
         if proc.returncode != 0:
             return {"ncu_error": (proc.stderr or proc.stdout or f"rc={proc.returncode}")[-300:]}
-        return _parse_ncu_raw_csv(proc.stdout or "")
+        metrics = _parse_ncu_raw_csv(proc.stdout or "")
+        return metrics or {"ncu_error": "No hardware-counter records for the selected launch"}
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {"ncu_error": str(exc)[:300]}
     finally:
@@ -305,6 +314,8 @@ def verify_kernel_candidate(
     ncu_bin: str = "ncu",
     ncu_kernel_regex: str | None = None,
     ncu_metrics: str = DEFAULT_NCU_METRICS,
+    ncu_profile_code: str | None = None,
+    ncu_range: str | None = None,
 ) -> GateResult:
     """Execute all 4 gates in isolated subprocesses with compile/warm separation."""
     res = GateResult()
@@ -356,7 +367,10 @@ def verify_kernel_candidate(
     res.gate3_edge_cases_total = int(j3.get("edge_total", 0))
     if not res.gate3_correct_ok:
         res.verdict = "numerical_error"
-        res.error_detail = str(j3.get("error") or err3[-400:])
+        res.error_detail = str(
+            j3.get("error") or j3.get("perturbation_findings") or err3[-400:]
+            or f"Passed {res.gate3_edge_cases_passed}/{res.gate3_edge_cases_total} numerical cases"
+        )
         return res
 
     res.gate4_baseline_ms = j3.get("baseline_ms")
@@ -366,14 +380,21 @@ def verify_kernel_candidate(
     res.gate4_achieved_gbps = j3.get("achieved_gbps")
     res.gate4_profiler_top_ops = j3.get("profiler_top_ops")
     if enable_ncu:
+        profile_script = compile_script
+        if ncu_profile_code is not None:
+            profile_script = _COMPILE_HARNESS_TEMPLATE.format(
+                halo_root=halo_root,
+                setup_and_warmup_code=textwrap.indent(ncu_profile_code.strip(), "    ").lstrip(),
+            )
         res.gate4_ncu_metrics = _run_ncu_profile(
-            compile_script,
+            profile_script,
             python_bin=python_bin,
             triton_cache_dir=triton_cache_dir,
             ncu_bin=ncu_bin,
             ncu_kernel_regex=ncu_kernel_regex,
             ncu_metrics=ncu_metrics,
             timeout_s=bench_timeout_s,
+            ncu_range=ncu_range,
         )
     res.reward = compute_verifiable_reward(
         compile_ok=res.gate2_compile_ok,

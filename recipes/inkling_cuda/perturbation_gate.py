@@ -15,8 +15,7 @@ tolerance-independent: it fails on the shape of the computation, not on its
 precision. An omitted bias is caught at 1e-2 and at 1e-4 alike.
 
 Cost: one reference forward and one candidate forward per live parameter per
-task -- the same forwards the numeric oracle already performs. No GPU time
-beyond the evaluation itself.
+task. Only the tensor under test is copied and restored for each trial.
 
 Wiring: eval_kernelbench.py copies this module into the per-task temp dir
 alongside ref_model.py and kernel_candidate.py, and the oracle folds the
@@ -29,17 +28,16 @@ import torch
 
 
 def _perturb(t: torch.Tensor, frac: float = 0.25) -> torch.Tensor:
-    """Shift every element of a float tensor by a constant offset.
-
-    A constant shift is used rather than noise so that any consumer of the
-    tensor -- a bias add, a matmul, a convolution -- moves the output
-    monotonically, and so the result does not depend on a random seed.
-    """
-    if not t.is_floating_point():
-        return t
-    scale = t.abs().max().item()
-    delta = frac * (scale if scale > 0.0 else 1.0)
-    return t + delta
+    """Add a signed, deterministic shift along a nontrivial dimension."""
+    scale = max(float(t.abs().max()), 0.125)
+    delta = frac * scale
+    if t.ndim == 0 or max(t.shape) < 2:
+        return t + delta
+    axis = max(range(t.ndim), key=t.shape.__getitem__)
+    shape = [1] * t.ndim
+    shape[axis] = t.shape[axis]
+    signs = torch.arange(t.shape[axis], device=t.device).remainder_(2).mul_(2).sub_(1)
+    return t + delta * signs.reshape(shape).to(t.dtype)
 
 
 @torch.no_grad()
@@ -51,6 +49,7 @@ def perturbation_check(
     rel_change: float = 1e-3,
     insensitivity: float = 0.05,
     skip: tuple = (),
+    tolerance: float | None = None,
 ) -> dict:
     """Return {"ok": bool, "checked": [...], "findings": [...]}.
 
@@ -76,45 +75,53 @@ def perturbation_check(
         Parameter names to exclude, for parameters known to be dead in the
         reference for the given inputs.
     """
+    candidate_state = cand_model.state_dict(keep_vars=True)
     ref_model.eval()
     cand_model.eval()
 
-    state = {k: v.detach().clone() for k, v in ref_model.state_dict().items()}
-    ref_model.load_state_dict(state)
-    cand_model.load_state_dict(state, strict=False)
+    def predict(model):
+        values = [value.clone() if isinstance(value, torch.Tensor) else value for value in inputs]
+        return model(*values).float()
 
-    y_ref0 = ref_model(*inputs)
-    y_cand0 = cand_model(*inputs)
+    y_ref0 = predict(ref_model)
+    y_cand0 = predict(cand_model)
     scale0 = max(y_ref0.abs().max().item(), 1e-12)
 
     checked: list[dict] = []
     findings: list[dict] = []
-
-    for name, param in ref_model.named_parameters():
-        if name in skip or not param.is_floating_point():
+    for name, parameter in ref_model.named_parameters():
+        if name in skip or not parameter.is_floating_point():
             continue
-        trial = {k: v.clone() for k, v in state.items()}
-        trial[name] = _perturb(state[name])
-        ref_model.load_state_dict(trial)
-        cand_model.load_state_dict(trial, strict=False)
+        candidate_param = candidate_state.get(name)
+        if candidate_param is None:
+            findings.append({"param": name, "reason": "candidate state is missing the reference parameter"})
+            continue
+        ref_original = parameter.detach().clone()
+        cand_original = candidate_param.detach().clone()
+        try:
+            changed = _perturb(ref_original)
+            parameter.copy_(changed)
+            candidate_param.copy_(changed)
+            y_ref1 = predict(ref_model)
+            y_cand1 = predict(cand_model)
+        finally:
+            parameter.copy_(ref_original)
+            candidate_param.copy_(cand_original)
 
-        y_ref1 = ref_model(*inputs)
-        y_cand1 = cand_model(*inputs)
         d_ref = (y_ref1 - y_ref0).abs().max().item()
         d_cand = (y_cand1 - y_cand0).abs().max().item()
-
         checked.append({"param": name, "ref_change": d_ref, "cand_change": d_cand})
-        if d_ref > rel_change * scale0 and d_cand < insensitivity * d_ref:
-            findings.append(
-                {
-                    "param": name,
-                    "ref_change": d_ref,
-                    "cand_change": d_cand,
-                    "reason": "reference responds to this parameter; candidate does not",
-                }
-            )
-
-    ref_model.load_state_dict(state)
-    cand_model.load_state_dict(state, strict=False)
+        if not torch.isfinite(y_cand1).all():
+            findings.append({"param": name, "reason": "non-finite output after parameter perturbation"})
+        elif d_ref > rel_change * scale0 and d_cand < insensitivity * d_ref:
+            findings.append({
+                "param": name, "ref_change": d_ref, "cand_change": d_cand,
+                "reason": "reference responds to this parameter; candidate does not",
+            })
+        elif tolerance is not None and not torch.allclose(y_ref1, y_cand1, rtol=tolerance, atol=tolerance):
+            findings.append({
+                "param": name, "ref_change": d_ref, "cand_change": d_cand,
+                "reason": "perturbed output differs from the reference",
+            })
 
     return {"ok": not findings, "checked": checked, "findings": findings}

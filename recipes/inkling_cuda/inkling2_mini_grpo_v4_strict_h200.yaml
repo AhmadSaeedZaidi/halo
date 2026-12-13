@@ -1,0 +1,46 @@
+# Stage 3 Strict-Oracle Offline GRPO (DAPO) v4 on 1x H200 (141 GB)
+# Base: merged SFT v3 strict (GRPO v3 Tri-Arch + SFT v3 Conv/Precision/Contract/Repair)
+# Dataset: strict 1e-4 + perturbation-gate rescored Tri-Arch groups + fresh Conv/GEMM rollouts
+model_name_or_path: /workspace/merged/inkling2-mini-sft-v3-strict
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+  - /workspace/datasets/inkling_cuda_offline_grpo_strict_v4.jsonl
+test_size: 0.05
+
+loss_type: dapo
+initial_min_log_prob: -0.5
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 5.0e-06
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 3
+num_train_epochs: 2.0
+max_prompt_length: 2048
+max_completion_length: 4096
+seed: 42
+
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: false
+
+output_dir: /workspace/checkpoints/inkling2-mini-cuda-grpo-v4-strict
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+report_to: none
