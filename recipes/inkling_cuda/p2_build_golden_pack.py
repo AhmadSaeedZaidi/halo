@@ -113,6 +113,8 @@ _CUTE_CPP_PREAMBLE = r"""
 #include <ATen/cuda/CUDAContext.h>
 #include <cuda_runtime.h>
 #include <cute/tensor.hpp>
+#include <cute/arch/mma_sm90_gmma.hpp>
+#include <cute/atom/mma_traits_sm90_gmma.hpp>
 #include <cmath>
 #include <cstdint>
 
@@ -134,6 +136,33 @@ __device__ __forceinline__ uint32_t _f32_to_tf32_bits(float x) {
     uint32_t out;
     asm("cvt.rna.tf32.f32 %0, %1;" : "=r"(out) : "f"(x));
     return out;
+}
+__device__ __forceinline__ uint4 _f32x4_to_tf32_u4(float4 v) {
+    uint4 out;
+    asm("cvt.rna.tf32.f32 %0, %1;" : "=r"(out.x) : "f"(v.x));
+    asm("cvt.rna.tf32.f32 %0, %1;" : "=r"(out.y) : "f"(v.y));
+    asm("cvt.rna.tf32.f32 %0, %1;" : "=r"(out.z) : "f"(v.z));
+    asm("cvt.rna.tf32.f32 %0, %1;" : "=r"(out.w) : "f"(v.w));
+    return out;
+}
+
+__global__ void _fast_transpose_f32_kernel(
+    const float* __restrict__ src, float* __restrict__ dst, int K, int N
+) {
+    __shared__ float tile[32][33];
+    int x = blockIdx.x * 32 + threadIdx.x;
+    int y = blockIdx.y * 32 + threadIdx.y;
+    #pragma unroll
+    for (int j = 0; j < 32; j += 8) {
+        if (x < N && (y + j) < K) tile[threadIdx.y + j][threadIdx.x] = src[(size_t)(y + j) * N + x];
+    }
+    __syncthreads();
+    int ox = blockIdx.y * 32 + threadIdx.x;
+    int oy = blockIdx.x * 32 + threadIdx.y;
+    #pragma unroll
+    for (int j = 0; j < 32; j += 8) {
+        if (ox < K && (oy + j) < N) dst[(size_t)(oy + j) * K + ox] = tile[threadIdx.x][threadIdx.y + j];
+    }
 }
 """
 
@@ -249,34 +278,35 @@ __global__ void __launch_bounds__(256, 1) {fn_name}_tf32_kernel(
     {tri_k_bounds}
     {split_k_bounds}
 
-    // Swizzled CuTe SMEM layouts: bank-conflict-free for TF32 Tensor Cores
-    using SmemAtom = decltype(composition(
-        Swizzle<3, 3, 3>{{}},
-        Layout<Shape<_8, _32>, Stride<_32, _1>>{{}}
-    ));
-    using SmemLayoutA = decltype(tile_to_shape(SmemAtom{{}}, make_shape(Int<BM>{{}}, Int<BK>{{}}, Int<STAGES>{{}})));
-    using SmemLayoutB = decltype(tile_to_shape(SmemAtom{{}}, make_shape(Int<BN>{{}}, Int<BK>{{}}, Int<STAGES>{{}})));
+    // Hopper WGMMA (sm_90a) SW128 SMEM layouts: bank-conflict-free for TF32 Warpgroup Tensor Cores
+    using TA = tfloat32_t;
+    using TB = tfloat32_t;
+    using SmemAtomA = GMMA::Layout_K_SW128_Atom<TA>;
+    using SmemAtomB = GMMA::Layout_K_SW128_Atom<TB>;
+    using SmemLayoutA = decltype(tile_to_shape(SmemAtomA{{}}, make_shape(Int<BM>{{}}, Int<BK>{{}}, Int<STAGES>{{}})));
+    using SmemLayoutB = decltype(tile_to_shape(SmemAtomB{{}}, make_shape(Int<BN>{{}}, Int<BK>{{}}, Int<STAGES>{{}})));
 
-    extern __shared__ float smem_buf[];
-    float* smem_a_ptr = smem_buf;
-    float* smem_b_ptr = smem_buf + cosize(SmemLayoutA{{}});
+    extern __shared__ __align__(128) char smem_raw[];
+    TA* smem_a_ptr = reinterpret_cast<TA*>(smem_raw);
+    TB* smem_b_ptr = reinterpret_cast<TB*>(smem_a_ptr + cosize(SmemLayoutA{{}}));
 
     auto sA = make_tensor(make_smem_ptr(smem_a_ptr), SmemLayoutA{{}});
     auto sB = make_tensor(make_smem_ptr(smem_b_ptr), SmemLayoutB{{}});
 
-    // CuTe TiledMMA: SM80_16x8x8_F32TF32TF32F32_TN across 256 threads (4x2 warps -> 64x16 per pass)
-    using MmaAtom = MMA_Atom<SM80_16x8x8_F32TF32TF32F32_TN>;
-    using TiledMma = TiledMMA<
-        MmaAtom,
-        Layout<Shape<_4, _2, _1>>,
-        Tile<_64, _32, _8>
-    >;
+    // Hopper Warpgroup MMA (2 warpgroups along M -> 128x128x8 TF32 WGMMA directly from SMEM)
+    using TiledMma = decltype(make_tiled_mma(
+        GMMA::ss_op_selector<TA, TB, float, Shape<Int<BM>, Int<BN>, Int<BK>>,
+                             GMMA::Major::K, GMMA::Major::K>(),
+        Layout<Shape<_2, _1, _1>>{{}}
+    ));
     TiledMma tiled_mma;
     auto thr_mma = tiled_mma.get_thread_slice(tid);
 
-    // Register fragments for A (tfloat32_t), B (tfloat32_t), C (float)
-    auto tCrA = thr_mma.partition_fragment_A(sA(_, _, 0));
-    auto tCrB = thr_mma.partition_fragment_B(sB(_, _, 0));
+    auto tCsA = thr_mma.partition_A(sA);
+    auto tCsB = thr_mma.partition_B(sB);
+    auto tCrA = thr_mma.make_fragment_A(tCsA);
+    auto tCrB = thr_mma.make_fragment_B(tCsB);
+
     auto c_tile_shape = make_shape(Int<BM>{{}}, Int<BN>{{}});
     auto c_dummy = make_tensor(make_gmem_ptr(C), c_tile_shape, make_stride(Int<BN>{{}}, Int<1>{{}}));
     auto tCgC_dummy = thr_mma.partition_C(c_dummy);
@@ -287,23 +317,22 @@ __global__ void __launch_bounds__(256, 1) {fn_name}_tf32_kernel(
     auto c_coord = make_identity_tensor(c_tile_shape);
     auto tCcC = thr_mma.partition_C(c_coord);
 
-    const bool a_vec_ok = ((K & 3) == 0);
-    const bool b_vec_ok = {b_vec_check};
+    const bool fast_a = ((K & 3) == 0) && (by * BM + BM <= M);
+    const bool fast_b = ((K & 3) == 0) && (bx * BN + BN <= N);
 
+    // Both A [M, K] and B [N, K] are K-contiguous (for KN tasks, caller transposes B via _fast_transpose_f32_kernel)
     auto load_stage = [&](int stage, int k_tile_base) {{
         auto sA_stage = sA(_, _, stage);
         auto sB_stage = sB(_, _, stage);
-        // Load A tile [BM, BK]
-        if (a_vec_ok && (by * BM + BM <= M) && (k_tile_base + BK <= K)) {{
-            // 128-bit cp.async vectorized load (4 floats per thread op)
+        if (fast_a && (k_tile_base + BK <= K)) {{
             constexpr int VECS = (BM * BK) / 4;
+            #pragma unroll
             for (int v = tid; v < VECS; v += NUM_THREADS) {{
                 int elem = v * 4;
                 int m_l = elem / BK;
                 int k_l = elem % BK;
-                const float* src = A + (size_t)(by * BM + m_l) * (size_t)K + (k_tile_base + k_l);
-                uint32_t dst_addr = cast_smem_ptr_to_uint(&sA_stage(m_l, k_l));
-                asm volatile("cp.async.ca.shared.global [%0], [%1], 16;\n" :: "r"(dst_addr), "l"(src));
+                float4 fv = *reinterpret_cast<const float4*>(A + (size_t)(by * BM + m_l) * (size_t)K + (k_tile_base + k_l));
+                *reinterpret_cast<uint4*>(&sA_stage(m_l, k_l)) = _f32x4_to_tf32_u4(fv);
             }}
         }} else {{
             for (int idx = tid; idx < BM * BK; idx += NUM_THREADS) {{
@@ -311,19 +340,19 @@ __global__ void __launch_bounds__(256, 1) {fn_name}_tf32_kernel(
                 int k_l = idx % BK;
                 int gm = by * BM + m_l;
                 int gk = k_tile_base + k_l;
-                sA_stage(m_l, k_l) = (gm < M && gk < K) ? A[(size_t)gm * (size_t)K + gk] : 0.0f;
+                float val = (gm < M && gk < K) ? A[(size_t)gm * (size_t)K + gk] : 0.0f;
+                *reinterpret_cast<uint32_t*>(&sA_stage(m_l, k_l)) = _f32_to_tf32_bits(val);
             }}
         }}
-        // Load B tile [BN, BK]
-        if (b_vec_ok && (bx * BN + BN <= N) && (k_tile_base + BK <= K)) {{
+        if (fast_b && (k_tile_base + BK <= K)) {{
             constexpr int VECS = (BN * BK) / 4;
+            #pragma unroll
             for (int v = tid; v < VECS; v += NUM_THREADS) {{
                 int elem = v * 4;
                 int n_l = elem / BK;
                 int k_l = elem % BK;
-                const float* src = B + (size_t)(bx * BN + n_l) * (size_t)K + (k_tile_base + k_l);
-                uint32_t dst_addr = cast_smem_ptr_to_uint(&sB_stage(n_l, k_l));
-                asm volatile("cp.async.ca.shared.global [%0], [%1], 16;\n" :: "r"(dst_addr), "l"(src));
+                float4 fv = *reinterpret_cast<const float4*>(B + (size_t)(bx * BN + n_l) * (size_t)K + (k_tile_base + k_l));
+                *reinterpret_cast<uint4*>(&sB_stage(n_l, k_l)) = _f32x4_to_tf32_u4(fv);
             }}
         }} else {{
             for (int idx = tid; idx < BN * BK; idx += NUM_THREADS) {{
@@ -331,50 +360,31 @@ __global__ void __launch_bounds__(256, 1) {fn_name}_tf32_kernel(
                 int k_l = idx % BK;
                 int gn = bx * BN + n_l;
                 int gk = k_tile_base + k_l;
-                {b_load_expr_aligned}
+                float val = (gn < N && gk < K) ? B[(size_t)gn * (size_t)K + gk] : 0.0f;
+                *reinterpret_cast<uint32_t*>(&sB_stage(n_l, k_l)) = _f32_to_tf32_bits(val);
             }}
         }}
-        cp_async_fence();
     }};
 
     const int num_k_tiles = (k_end - k_start + BK - 1) / BK;
-    const int preload = min(STAGES - 1, num_k_tiles);
-    for (int s = 0; s < preload; ++s) {{
-        load_stage(s, k_start + s * BK);
-    }}
-
-    for (int kt = 0; kt < num_k_tiles; ++kt) {{
-        const int read_stage = kt % STAGES;
-        const int next_kt = kt + preload;
-        if (next_kt < num_k_tiles) {{
-            load_stage(next_kt % STAGES, k_start + next_kt * BK);
-        }}
-        if (next_kt < num_k_tiles) {{
-            cp_async_wait<STAGES - 2>();
-        }} else {{
-            cp_async_wait<0>();
-        }}
+    if (num_k_tiles > 0) {{
+        load_stage(0, k_start);
         __syncthreads();
+        for (int kt = 0; kt < num_k_tiles; ++kt) {{
+            const int read_stage = kt % STAGES;
+            const int write_stage = (kt + 1) % STAGES;
 
-        auto tCsA_cur = thr_mma.partition_A(sA(_, _, read_stage));
-        auto tCsB_cur = thr_mma.partition_B(sB(_, _, read_stage));
-        CUTE_UNROLL
-        for (int ki = 0; ki < size<2>(tCrA); ++ki) {{
-            auto sA_k = tCsA_cur(_, _, ki);
-            auto sB_k = tCsB_cur(_, _, ki);
-            auto rA_k = tCrA(_, _, ki);
-            auto rB_k = tCrB(_, _, ki);
-            CUTE_UNROLL
-            for (int i = 0; i < size(rA_k); ++i) {{
-                rA_k(i) = cute::tfloat32_t(sA_k(i));
+            warpgroup_arrive();
+            cute::gemm(tiled_mma, tCrA(_, _, _, read_stage), tCrB(_, _, _, read_stage), tCrC);
+            warpgroup_commit_batch();
+
+            if (kt + 1 < num_k_tiles) {{
+                load_stage(write_stage, k_start + (kt + 1) * BK);
             }}
-            CUTE_UNROLL
-            for (int i = 0; i < size(rB_k); ++i) {{
-                rB_k(i) = cute::tfloat32_t(sB_k(i));
-            }}
-            cute::gemm(tiled_mma, rA_k, rB_k, tCrC);
+
+            warpgroup_wait<0>();
+            __syncthreads();
         }}
-        __syncthreads();
     }}
 
     // In-register fused epilogue & predicated store
@@ -546,13 +556,20 @@ torch::Tensor cute_sgemm_l1_2_forward(torch::Tensor A, torch::Tensor B, bool all
     auto C = torch::empty({M, N}, A.options());
     auto stream = at::cuda::getCurrentCUDAStream();
     if (allow_tf32) {
-        constexpr int BM = 128, BN = 128, BK = 32, STAGES = 3;
-        size_t smem_bytes = (size_t)(BM * BK + BN * BK) * STAGES * sizeof(float);
-        cudaFuncSetAttribute(cute_sgemm_l1_2_tf32_kernel<BM, BN, BK, STAGES>,
-                             cudaFuncAttributeMaxDynamicSharedMemorySize, smem_bytes);
+        constexpr int BM = 128, BN = 128, BK = 32, STAGES = 2;
+        auto B_nk = torch::empty({N, K}, B.options());
+        _fast_transpose_f32_kernel<<<dim3((N + 31) / 32, (K + 31) / 32), dim3(32, 8), 0, stream>>>(
+            B.data_ptr<float>(), B_nk.data_ptr<float>(), K, N);
+        static size_t smem_bytes = (size_t)(BM * BK + BN * BK) * STAGES * sizeof(float);
+        static bool attr_set = false;
+        if (!attr_set) {
+            cudaFuncSetAttribute(cute_sgemm_l1_2_tf32_kernel<BM, BN, BK, STAGES>,
+                                 cudaFuncAttributeMaxDynamicSharedMemorySize, smem_bytes);
+            attr_set = true;
+        }
         int grid_blocks = ((M + BM - 1) / BM) * ((N + BN - 1) / BN);
         cute_sgemm_l1_2_tf32_kernel<BM, BN, BK, STAGES><<<grid_blocks, 256, smem_bytes, stream>>>(
-            A.data_ptr<float>(), B.data_ptr<float>(), C.data_ptr<float>(), M, N, K);
+            A.data_ptr<float>(), B_nk.data_ptr<float>(), C.data_ptr<float>(), M, N, K);
     } else {
         dim3 block(16, 16);
         dim3 grid((N + 63) / 64, (M + 63) / 64);
@@ -604,13 +621,20 @@ torch::Tensor cute_irreg_l1_8_forward(torch::Tensor A, torch::Tensor B, bool all
     auto C = torch::empty({M, N}, A.options());
     auto stream = at::cuda::getCurrentCUDAStream();
     if (allow_tf32) {
-        constexpr int BM = 128, BN = 128, BK = 32, STAGES = 3;
-        size_t smem_bytes = (size_t)(BM * BK + BN * BK) * STAGES * sizeof(float);
-        cudaFuncSetAttribute(cute_irreg_l1_8_tf32_kernel<BM, BN, BK, STAGES>,
-                             cudaFuncAttributeMaxDynamicSharedMemorySize, smem_bytes);
+        constexpr int BM = 128, BN = 128, BK = 32, STAGES = 2;
+        auto B_nk = torch::empty({N, K}, B.options());
+        _fast_transpose_f32_kernel<<<dim3((N + 31) / 32, (K + 31) / 32), dim3(32, 8), 0, stream>>>(
+            B.data_ptr<float>(), B_nk.data_ptr<float>(), K, N);
+        static size_t smem_bytes = (size_t)(BM * BK + BN * BK) * STAGES * sizeof(float);
+        static bool attr_set = false;
+        if (!attr_set) {
+            cudaFuncSetAttribute(cute_irreg_l1_8_tf32_kernel<BM, BN, BK, STAGES>,
+                                 cudaFuncAttributeMaxDynamicSharedMemorySize, smem_bytes);
+            attr_set = true;
+        }
         int grid_blocks = ((M + BM - 1) / BM) * ((N + BN - 1) / BN);
         cute_irreg_l1_8_tf32_kernel<BM, BN, BK, STAGES><<<grid_blocks, 256, smem_bytes, stream>>>(
-            A.data_ptr<float>(), B.data_ptr<float>(), C.data_ptr<float>(), M, N, K);
+            A.data_ptr<float>(), B_nk.data_ptr<float>(), C.data_ptr<float>(), M, N, K);
     } else {
         dim3 block(16, 16);
         dim3 grid((N + 63) / 64, (M + 63) / 64);
@@ -665,13 +689,20 @@ torch::Tensor cute_tril_l1_15_forward(torch::Tensor A, torch::Tensor B, bool all
     auto C = torch::empty({M, N}, A.options());
     auto stream = at::cuda::getCurrentCUDAStream();
     if (allow_tf32) {
-        constexpr int BM = 128, BN = 128, BK = 32, STAGES = 3;
-        size_t smem_bytes = (size_t)(BM * BK + BN * BK) * STAGES * sizeof(float);
-        cudaFuncSetAttribute(cute_tril_l1_15_tf32_kernel<BM, BN, BK, STAGES>,
-                             cudaFuncAttributeMaxDynamicSharedMemorySize, smem_bytes);
+        constexpr int BM = 128, BN = 128, BK = 32, STAGES = 2;
+        auto B_nk = torch::empty({N, K}, B.options());
+        _fast_transpose_f32_kernel<<<dim3((N + 31) / 32, (K + 31) / 32), dim3(32, 8), 0, stream>>>(
+            B.data_ptr<float>(), B_nk.data_ptr<float>(), K, N);
+        static size_t smem_bytes = (size_t)(BM * BK + BN * BK) * STAGES * sizeof(float);
+        static bool attr_set = false;
+        if (!attr_set) {
+            cudaFuncSetAttribute(cute_tril_l1_15_tf32_kernel<BM, BN, BK, STAGES>,
+                                 cudaFuncAttributeMaxDynamicSharedMemorySize, smem_bytes);
+            attr_set = true;
+        }
         int grid_blocks = ((M + BM - 1) / BM) * ((N + BN - 1) / BN);
         cute_tril_l1_15_tf32_kernel<BM, BN, BK, STAGES><<<grid_blocks, 256, smem_bytes, stream>>>(
-            A.data_ptr<float>(), B.data_ptr<float>(), C.data_ptr<float>(), M, N, K);
+            A.data_ptr<float>(), B_nk.data_ptr<float>(), C.data_ptr<float>(), M, N, K);
     } else {
         dim3 block(16, 16);
         dim3 grid((N + 63) / 64, (M + 63) / 64);
@@ -1457,27 +1488,13 @@ class ModelNew(nn.Module):
         "code": code_dsl_1,
     })
 
-    # 2. L2_14: Gemm_Divide_Sum_Scaling (1024 x 8192 @ 8192 x 8192 -> sum(dim=1) * scale/2)
-    # Massive algebraic reduction: sum_j (x @ W.T)_{i,j} = x @ (sum_j W_j)! Computed live in CuTe DSL!
+    # 2. L1_4: Matrix-Vector Multiplication (2048 x 1048576 @ 1048576 x 1) — memory-bandwidth-bound GEMV in CuTe DSL!
     code_dsl_2 = _CUTE_DSL_TILED_GEMM_HELPER + textwrap.dedent("""\
 
 @cute.kernel
-def _col_sum_kernel(mW: cute.Tensor, mWsum: cute.Tensor, N: cutlass.Int32, K: cutlass.Int32):
-    tidx, _, _ = cute.arch.thread_idx()
-    bidx, _, _ = cute.arch.block_idx()
-    bdimx, _, _ = cute.arch.block_dim()
-    k = bidx * bdimx + tidx
-    if k < K:
-        acc = cutlass.Float32(0.0)
-        for n in range(N):
-            acc = acc + mW[n, k]
-        mWsum[k] = acc
-
-
-@cute.kernel
-def _gemv_scaled_kernel(
-    mX: cute.Tensor, mWsum: cute.Tensor, mOut: cute.Tensor,
-    M: cutlass.Int32, K: cutlass.Int32, coeff: cutlass.Float32,
+def _gemv_row_kernel(
+    mA: cute.Tensor, mB: cute.Tensor, mOut: cute.Tensor,
+    M: cutlass.Int32, K: cutlass.Int32,
 ):
     tidx, _, _ = cute.arch.thread_idx()
     row = cute.arch.block_idx()[0]
@@ -1487,7 +1504,7 @@ def _gemv_scaled_kernel(
     if row < M:
         k = tidx
         while k < K:
-            acc = acc + mX[row, k] * mWsum[k]
+            acc = acc + mA[row, k] * mB[k, 0]
             k = k + 256
     sbuf[tidx] = acc
     cute.arch.sync_threads()
@@ -1498,56 +1515,49 @@ def _gemv_scaled_kernel(
         cute.arch.sync_threads()
         stride = stride // 2
     if tidx == 0 and row < M:
-        mOut[row, 0] = sbuf[0] * coeff
+        mOut[row, 0] = sbuf[0]
 
 
 @cute.jit
-def _launch_fused_gemm_sum(
-    mX: cute.Tensor, mW: cute.Tensor, mWsum: cute.Tensor, mOut: cute.Tensor,
-    M: cutlass.Int32, N: cutlass.Int32, K: cutlass.Int32, coeff: cutlass.Float32,
+def _launch_gemv_row(
+    mA: cute.Tensor, mB: cute.Tensor, mOut: cute.Tensor,
+    M: cutlass.Int32, K: cutlass.Int32,
     stream: cuda_drv.CUstream,
 ):
-    _col_sum_kernel(mW, mWsum, N, K).launch(grid=((K + 255) // 256, 1, 1), block=(256, 1, 1), stream=stream)
-    _gemv_scaled_kernel(mX, mWsum, mOut, M, K, coeff).launch(grid=(M, 1, 1), block=(256, 1, 1), stream=stream)
+    _gemv_row_kernel(mA, mB, mOut, M, K).launch(grid=(M, 1, 1), block=(256, 1, 1), stream=stream)
 
 
 class ModelNew(nn.Module):
-    def __init__(self, input_size, hidden_size, scaling_factor):
+    def __init__(self):
         super().__init__()
-        self.weight = nn.Parameter(torch.randn(hidden_size, input_size))
-        self.scaling_factor = scaling_factor
         self._compiled = {}
 
-    def forward(self, x):
-        x_c = x.contiguous()
-        w_c = self.weight.contiguous()
-        M, K = x_c.shape
-        N = w_c.shape[0]
-        wsum = torch.empty((K,), dtype=x_c.dtype, device=x_c.device)
-        out = torch.empty((M, 1), dtype=x_c.dtype, device=x_c.device)
-        coeff = float(self.scaling_factor) * 0.5
-        key = (M, N, K, x_c.dtype)
-        xt = from_dlpack(x_c, assumed_align=16)
-        wt = from_dlpack(w_c, assumed_align=16)
-        wst = from_dlpack(wsum, assumed_align=16)
+    def forward(self, A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:
+        A_c = A.contiguous()
+        B_c = B.contiguous()
+        M, K = A_c.shape
+        out = torch.empty((M, 1), dtype=A_c.dtype, device=A_c.device)
+        key = (M, K, A_c.dtype)
+        at = from_dlpack(A_c, assumed_align=16)
+        bt = from_dlpack(B_c, assumed_align=16)
         ot = from_dlpack(out, assumed_align=16)
         stream = _current_cu_stream()
         if key not in self._compiled:
-            self._compiled[key] = cute.compile(_launch_fused_gemm_sum, xt, wt, wst, ot, M, N, K, coeff, stream)
-        self._compiled[key](xt, wt, wst, ot, M, N, K, coeff, stream)
+            self._compiled[key] = cute.compile(_launch_gemv_row, at, bt, ot, M, K, stream)
+        self._compiled[key](at, bt, ot, M, K, stream)
         return out
 """)
     specs.append({
-        "level": 2, "num": 14, "category": "single_turn_cute_dsl", "backend": "cute_dsl",
+        "level": 1, "num": 4, "category": "single_turn_cute_dsl", "backend": "cute_dsl",
         "reasoning": (
-            "Notice that sum_j (x @ W.T)_{i,j} * (scaling_factor / 2) is linear in W! Swapping the sum order "
-            "gives (scaling_factor / 2) * sum_k x_{i,k} * (sum_j W_{j,k}), reducing O(M*N*K) = 137 GFLOPs down "
-            "to O((M+N)*K) = 0.15 GFLOPs (>100x faster!). Crucially, we compute wsum = sum_j W_{j,k} LIVE in "
-            "forward() via a CuTe Python DSL kernel (never cached in __init__) so perturbation_gate passes 100%."
+            "Matrix-vector multiplication (2048 x 1,048,576 @ 1,048,576 x 1) is 100% HBM3e memory-bandwidth-bound "
+            "(arithmetic intensity = 0.5 FLOP/byte), making CuTe Python DSL (`cutlass.cute`) ideal. Mapping one "
+            "256-thread CTA per output row with coalesced stride-256 reads along K and a shared-memory tree "
+            "reduction via `SmemAllocator` saturates H200's 4.8 TB/s HBM3e with exact IEEE FP32 accuracy."
         ),
         "solution": (
-            "Algebraic linearity rewrite + two-stage CuTe Python DSL (cutlass.cute) reduction & GEMV with "
-            "SmemAllocator; recomputes column sum live in forward() for perturbation_gate compliance."
+            "CuTe Python DSL (cutlass.cute) row-parallel GEMV with coalesced K-striding, SmemAllocator tree "
+            "reduction, from_dlpack zero-copy interop, active PyTorch CUstream, and exact IEEE FP32 precision."
         ),
         "code": code_dsl_2,
     })
@@ -1579,13 +1589,20 @@ torch::Tensor cute_sym_l1_13_forward(torch::Tensor A, torch::Tensor B, bool allo
     auto C = torch::empty({M, N}, A.options());
     auto stream = at::cuda::getCurrentCUDAStream();
     if (allow_tf32) {
-        constexpr int BM = 128, BN = 128, BK = 32, STAGES = 3;
-        size_t smem_bytes = (size_t)(BM * BK + BN * BK) * STAGES * sizeof(float);
-        cudaFuncSetAttribute(cute_sym_l1_13_tf32_kernel<BM, BN, BK, STAGES>,
-                             cudaFuncAttributeMaxDynamicSharedMemorySize, smem_bytes);
+        constexpr int BM = 128, BN = 128, BK = 32, STAGES = 2;
+        auto B_nk = torch::empty({N, K}, B.options());
+        _fast_transpose_f32_kernel<<<dim3((N + 31) / 32, (K + 31) / 32), dim3(32, 8), 0, stream>>>(
+            B.data_ptr<float>(), B_nk.data_ptr<float>(), K, N);
+        static size_t smem_bytes = (size_t)(BM * BK + BN * BK) * STAGES * sizeof(float);
+        static bool attr_set = false;
+        if (!attr_set) {
+            cudaFuncSetAttribute(cute_sym_l1_13_tf32_kernel<BM, BN, BK, STAGES>,
+                                 cudaFuncAttributeMaxDynamicSharedMemorySize, smem_bytes);
+            attr_set = true;
+        }
         int grid_blocks = ((M + BM - 1) / BM) * ((N + BN - 1) / BN);
         cute_sym_l1_13_tf32_kernel<BM, BN, BK, STAGES><<<grid_blocks, 256, smem_bytes, stream>>>(
-            A.data_ptr<float>(), B.data_ptr<float>(), C.data_ptr<float>(), M, N, K);
+            A.data_ptr<float>(), B_nk.data_ptr<float>(), C.data_ptr<float>(), M, N, K);
     } else {
         dim3 block(16, 16);
         dim3 grid((N + 63) / 64, (M + 63) / 64);
@@ -2010,48 +2027,45 @@ class ModelNew(nn.Module):
         "fixed_code": fixed_cute_l2_33,
     })
 
-    # 3.8 L2_14 — Real CuTe Python DSL (`cutlass.cute`) compile/interop error -> Fixed algebraic sum-GEMV in `cutlass.cute` 4.6.2
-    buggy_dsl_l2_14 = textwrap.dedent("""\
+    # 3.8 L1_4 — Real CuTe Python DSL (`cutlass.cute`) compile/interop error -> Fixed row-parallel GEMV in `cutlass.cute` 4.6.2
+    buggy_dsl_l1_4 = textwrap.dedent("""\
 import cutlass
 import cutlass.cute as cute
 import torch, torch.nn as nn
 
 @cute.kernel
-def _bad_dsl(mX, mW, mOut):
+def _bad_dsl(mA, mB, mOut):
     tidx, _, _ = cute.arch.thread_idx()
-    mOut[0, 0] = mX[0, tidx]
+    mOut[0, 0] = mA[0, tidx] * mB[tidx, 0]
 
 @cute.jit
-def _bad_launch(mX, mW, mOut):
-    _bad_dsl(mX, mW, mOut).launch(grid=(1, 1, 1), block=(32, 1, 1))
+def _bad_launch(mA, mB, mOut):
+    _bad_dsl(mA, mB, mOut).launch(grid=(1, 1, 1), block=(32, 1, 1))
 
 class ModelNew(nn.Module):
-    def __init__(self, input_size, hidden_size, scaling_factor):
+    def __init__(self):
         super().__init__()
-        self.weight = nn.Parameter(torch.randn(hidden_size, input_size))
-        self.scaling_factor = scaling_factor
-    def forward(self, x):
-        out = torch.empty((x.shape[0], 1), device=x.device, dtype=x.dtype)
+    def forward(self, A, B):
+        out = torch.empty((A.shape[0], 1), device=A.device, dtype=A.dtype)
         # BUG: passes raw torch.Tensor without from_dlpack and misses type annotations + CUstream!
-        _bad_launch(x, self.weight, out)
+        _bad_launch(A, B, out)
         return out
 """)
     specs.append({
-        "level": 2, "num": 14, "category": "multiturn_cute_dsl_repair", "backend": "cute_dsl",
-        "turn1_code": buggy_dsl_l2_14, "turn1_ncu": False,
+        "level": 1, "num": 4, "category": "multiturn_cute_dsl_repair", "backend": "cute_dsl",
+        "turn1_code": buggy_dsl_l1_4, "turn1_ncu": False,
         "reasoning": (
             "The CuTe Python DSL failure occurred because raw `torch.Tensor` objects were passed directly "
             "instead of wrapping them zero-copy with `from_dlpack(..., assumed_align=16)`, and the launch "
             "omitted PyTorch's active CUDA `stream=` (`cuda.bindings.driver.CUstream(torch.cuda.current_stream().cuda_stream)`). "
-            "Furthermore, sum_j (x @ W.T)_{i,j} * (scale/2) collapses algebraically to (scale/2) * x @ (sum_j W_j). "
-            "I will wrap all tensors via `from_dlpack`, pass the active `CUstream`, cache `cute.compile`, and compute "
-            "both the live column sum and SmemAllocator GEMV in CuTe Python DSL."
+            "I will wrap A, B, and out via `from_dlpack`, pass the active `CUstream`, cache `cute.compile`, and "
+            "implement a coalesced 256-thread row-parallel GEMV with `SmemAllocator` tree reduction."
         ),
         "solution": (
             "Wrap tensors via from_dlpack(..., assumed_align=16), pass active PyTorch CUstream to launch, "
-            "cache cute.compile, and apply algebraic sum-GEMV reduction live in CuTe Python DSL."
+            "cache cute.compile, and run a coalesced 256-thread SmemAllocator row-parallel GEMV in CuTe DSL."
         ),
-        "fixed_code": part2_by_key[(2, 14)]["code"],
+        "fixed_code": part2_by_key[(1, 4)]["code"],
     })
 
     # 3.9 L2_68 — Slow Triton Matmul -> Backend Switch to Tensor Core CuTe C++ (`cute_cpp`)!
@@ -2336,7 +2350,7 @@ def main() -> None:
                     "task_id": task.task_id,
                     "category": spec["category"],
                     "verdict": gate.verdict,
-                    "error": (gate.error_detail or "")[:800],
+                    "error": (gate.error_detail or "")[-1600:],
                 })
                 return
             speedup = gate.gate4_speedup
