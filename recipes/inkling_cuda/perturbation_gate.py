@@ -89,17 +89,26 @@ def perturbation_check(
 
     checked: list[dict] = []
     findings: list[dict] = []
-    for name, parameter in ref_model.named_parameters():
+    state_items = [
+        ("param", name, tensor) for name, tensor in ref_model.named_parameters()
+    ] + [
+        ("buffer", name, tensor) for name, tensor in ref_model.named_buffers()
+    ]
+    for kind, name, parameter in state_items:
         if name in skip or not parameter.is_floating_point():
             continue
         candidate_param = candidate_state.get(name)
         if candidate_param is None:
-            findings.append({"param": name, "reason": "candidate state is missing the reference parameter"})
+            findings.append({"param": name, "reason": f"candidate state is missing the reference {kind}"})
             continue
         ref_original = parameter.detach().clone()
         cand_original = candidate_param.detach().clone()
         try:
-            changed = _perturb(ref_original)
+            if kind == "buffer" and "var" in name.lower():
+                # Keep variance buffers strictly positive (e.g. BatchNorm running_var).
+                changed = ref_original * 1.5 + 0.125
+            else:
+                changed = _perturb(ref_original)
             parameter.copy_(changed)
             candidate_param.copy_(changed)
             y_ref1 = predict(ref_model)
@@ -110,18 +119,18 @@ def perturbation_check(
 
         d_ref = (y_ref1 - y_ref0).abs().max().item()
         d_cand = (y_cand1 - y_cand0).abs().max().item()
-        checked.append({"param": name, "ref_change": d_ref, "cand_change": d_cand})
+        checked.append({"param": name, "kind": kind, "ref_change": d_ref, "cand_change": d_cand})
         if not torch.isfinite(y_cand1).all():
-            findings.append({"param": name, "reason": "non-finite output after parameter perturbation"})
+            findings.append({"param": name, "reason": f"non-finite output after {kind} perturbation"})
         elif d_ref > rel_change * scale0 and d_cand < insensitivity * d_ref:
             findings.append({
                 "param": name, "ref_change": d_ref, "cand_change": d_cand,
-                "reason": "reference responds to this parameter; candidate does not",
+                "reason": f"reference responds to this {kind}; candidate does not",
             })
         elif tolerance is not None and not torch.allclose(y_ref1, y_cand1, rtol=tolerance, atol=tolerance):
             findings.append({
                 "param": name, "ref_change": d_ref, "cand_change": d_cand,
-                "reason": "perturbed output differs from the reference",
+                "reason": f"perturbed output differs from the reference ({kind})",
             })
 
     return {"ok": not findings, "checked": checked, "findings": findings}
