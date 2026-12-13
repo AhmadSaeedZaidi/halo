@@ -1,4 +1,11 @@
-"""Re-score offline GRPO candidates with the current KernelBench oracle."""
+"""Re-score offline GRPO candidates with the current KernelBench oracle.
+
+Round 5 Hopper GEMM + CuTe Upgrade:
+  - `--gemm-cute-reward`: GEMM-aware reward shaping that prevents trivial PyTorch fallback
+    (`torch.matmul` / `F.linear` passthrough capped at 0.15) while giving smooth dense speedup
+    gradient (`0.20` at 0.5x -> `0.55` at 1.0x -> `1.00` at >=1.6x) for genuine custom kernels
+    (`cute_dsl`, `cute_cpp`, `cuda_inline`, `triton`).
+"""
 
 import argparse
 import hashlib
@@ -10,10 +17,43 @@ from dataclasses import asdict
 from pathlib import Path
 
 from eval_batched import CODE_BLOCK, extract_candidate
-from eval_kernelbench import KernelBenchTask, ast_sha256, verify_kernelbench_candidate
+from eval_kernelbench import KernelBenchTask, ast_sha256, task_uses_tensor_cores, verify_kernelbench_candidate
 
 
 TASK_ID = re.compile(r"\bL([1-4])_(\d+)_[A-Za-z0-9_]+\b")
+
+
+def compute_gemm_cute_reward(gate: dict, *, is_tc_task: bool) -> float:
+    """Dense GEMM-aware verifiable reward that rewards real custom CuTe/CUDA/Triton kernels
+    and blocks trivial PyTorch passthrough reward hacking."""
+    if not gate.get("gate2_compile_ok") or not gate.get("gate3_correct_ok"):
+        return 0.0
+    speedup = gate.get("gate4_speedup")
+    if speedup is None or speedup <= 0.0:
+        return 0.15
+    sp = float(speedup)
+    uses_custom = bool(gate.get("uses_custom_kernel", True))
+    if is_tc_task and not uses_custom:
+        # Correct but trivial PyTorch delegation on a GEMM/TC task -> hard cap at 0.15
+        return round(min(0.15, 0.10 + 0.05 * min(sp, 1.0)), 4)
+    if not is_tc_task:
+        # Non-GEMM anchor: retain standard continuous reward (0.25 at 1.0x -> 1.00 at 3.0x)
+        return float(gate.get("reward", 0.25))
+    # Genuine custom kernel on GEMM/TC task:
+    #   <0.5x  -> 0.15..0.20
+    #   0.5x..1.0x -> 0.20..0.55 (strong dense gradient across cuBLAS approach zone!)
+    #   1.0x..1.6x -> 0.55..1.00 (big payoff for beating cuBLAS via CuTe/fused epilogue!)
+    if sp < 0.5:
+        r = 0.15 + 0.05 * (sp / 0.5)
+    elif sp < 1.0:
+        r = 0.20 + 0.35 * ((sp - 0.5) / 0.5)
+    else:
+        r = 0.55 + 0.45 * min((sp - 1.0) / 0.6, 1.0)
+    # Small +0.03 bonus for zero register spills when ptxas reported clean registers
+    kstats = gate.get("gate2_kernel_stats") or {}
+    if kstats.get("ptxas_registers") and kstats.get("ptxas_spill_stores", 0) == 0 and sp >= 0.85:
+        r = min(1.0, r + 0.03)
+    return round(r, 4)
 
 
 def task_from_prompt(prompt, *, explicit_task_id: str | None = None):
@@ -103,6 +143,7 @@ def score_groups(groups, args):
     skipped_turn2_reg = 0
     with (args.output / "rescored_grpo.jsonl").open("w", encoding="utf-8") as dataset:
         for prompt, task, candidates, meta in groups:
+            is_tc = task_uses_tensor_cores(task.source_code)
             completions, rewards = [], []
             for messages, code, digest in candidates:
                 reward = 0.0
@@ -120,7 +161,12 @@ def score_groups(groups, args):
                         ))
                         receipt.write_text(json.dumps(gate) + "\n", encoding="utf-8")
                     if gate["gate3_correct_ok"]:
-                        reward = 1.0 if args.correctness_only else float(gate["reward"])
+                        if args.correctness_only:
+                            reward = 1.0
+                        elif args.gemm_cute_reward:
+                            reward = compute_gemm_cute_reward(gate, is_tc_task=is_tc)
+                        else:
+                            reward = float(gate["reward"])
                     if not math.isfinite(reward):
                         raise ValueError("Verifier returned a nonfinite reward")
                 completions.append(messages)
@@ -149,7 +195,7 @@ def score_groups(groups, args):
             written += 1
     print(
         f"Emitted {written} groups (skipped_spread={skipped_spread}, skipped_turn2_no_gain={skipped_turn2_reg}, "
-        f"min_spread={args.min_reward_spread}, tf32={tf32_flag})"
+        f"min_spread={args.min_reward_spread}, tf32={tf32_flag}, gemm_cute_reward={args.gemm_cute_reward})"
     )
 
 
@@ -160,6 +206,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--oracle-id", help="Verifier revision, GPU SKU, and precision policy")
     parser.add_argument("--correctness-only", action="store_true")
+    parser.add_argument("--gemm-cute-reward", action="store_true", help="Enable GEMM-aware custom-kernel reward shaping")
     parser.add_argument("--min-reward-spread", type=float, default=0.05)
     parser.add_argument("--require-turn2-improvement", action="store_true")
     parser.add_argument("--audit-only", action="store_true")

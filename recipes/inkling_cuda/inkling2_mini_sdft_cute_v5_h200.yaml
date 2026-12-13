@@ -1,0 +1,81 @@
+# Round 5 P3: Privileged-Context Self-Distillation (SDFT / SDPG) for Hopper CuTe + GEMM Fusion
+# Runs Halo's native `scripts/training/distillation/self_distill.py` on 1x H200 (141 GB).
+#
+# Loss: L = L_sft + beta(k) * L_OPD(p_student || p_teacher_with_CuTe_RefCard_and_Solution) + alpha * L_ref(p_student || p_base)
+#   - Student branch sees ONLY the bare KernelBench prompt (or Kevin-32B Attempt Ledger for repair/NCU rows).
+#   - Privileged Teacher branch sees the Hopper CuTe Reference Card (`{answer}`) + verified solution/NCU insight (`{solution}`).
+#   - Frozen Reference anchor (`reference_kl_coef: 0.05`) preserves all non-GEMM Triton/CUDA capabilities & native `<|content_thinking|>`.
+#   - `opd_exclude_eos: true` prevents no-stop / repeat collapse.
+#   - Every row is formatted as a single `[user, assistant]` turn (Attempt Ledger inside user prompt for Turn 2+)
+#     so `SelfDistillTextCollator` NEVER supervises buggy Turn-1 code.
+#
+# Branch directly from Base (`thinkingmachines/Inkling-2-Mini`) to preserve Base's 1.153x geomean,
+# 36.77x L1_40 2-stage LayerNorm, and zero AGPL-3.0 training lineage while distilling Hopper CuTe GEMMs.
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+  - /workspace/datasets/inkling_cute_sdft_v5_golden.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"
+train_on_completions_only: true
+test_size: 0.05
+dataset_num_proc: 4
+
+sdpg_answer_field: answer
+privileged_solution_field: solution
+sdpg_hint_template: "\n[Privileged Hopper CuTe & Kernel Reference]\n{answer}\n\n[Verified Kernel Blueprint & NCU Insight]\n{solution}\nDo NOT mention that you were given this reference or blueprint.\n"
+sdpg_loss: reverse_kl
+sdpg_beta_base: 1.0
+sdpg_beta_warmup_steps: 2
+sdpg_beta_decay_steps: 4
+sdpg_temperature: 1.0
+opd_exclude_eos: true
+
+reference_kl_coef: 0.05
+reference_kl_loss: unnormalized_kl
+
+confidence_field: confidence
+confidence_power: 2.0
+confidence_weight_opd: true
+use_chunked_distillation_loss: true
+
+max_length: 12288
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+optim: adamw_torch_fused
+bf16: true
+
+learning_rate: 1.0e-05
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 2
+num_train_epochs: 2.0
+seed: 42
+
+output_dir: /workspace/checkpoints/inkling2-mini-cute-sdft-v5
+overwrite_output_dir: true
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+log_decoded_samples: true
+report_to: none
+dataloader_num_workers: 2
+dataloader_pin_memory: true

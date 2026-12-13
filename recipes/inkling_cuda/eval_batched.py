@@ -1,4 +1,15 @@
-"""Batch Inkling generation through a local vLLM server and score candidates separately."""
+"""Batch Inkling generation through a local vLLM server and score candidates separately.
+
+Round 5 Hopper CuTe / NVCC / NCU Upgrade:
+  - Fixed `_HIGH_SIGNAL_NCU_KEYS` covering Hopper Tensor Core, bank conflict, local spill,
+    barrier/scoreboard stall, SMEM static/dynamic, grid/block launch, and `bottleneck_diagnosis`.
+  - Untruncated NVCC/ptxas/CuTe C++/MLIR error diagnostics (up to 4,000 chars) + `-Xptxas=-v`
+    register/spill/SMEM telemetry forwarded in feedback.
+  - Kevin-32B Thought-Masked Attempt Ledger (`build_attempt_ledger_prompt`): replaces `del history[1:]`
+    so every prior turn's backend/verdict/speedup/error/bottleneck stays visible in a compact
+    single-user-turn prompt without overflowing context or losing the best passing kernel.
+  - Default `--max-tokens 6144` (configurable) to accommodate complete Hopper CuTe C++ / DSL kernels.
+"""
 
 import argparse
 import ast
@@ -34,14 +45,27 @@ _HIGH_SIGNAL_NCU_KEYS = (
     "ncu_kernel_name",
     "ncu_kernel_launches",
     "ncu_top_kernels",
+    "bottleneck_diagnosis",
     "gpu__time_duration.sum",
     "sm__throughput.avg.pct_of_peak_sustained_elapsed",
     "dram__throughput.avg.pct_of_peak_sustained_elapsed",
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active",
+    "l1tex__t_sector_hit_rate.pct",
     "lts__t_sector_hit_rate.pct",
+    "l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum",
+    "l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum",
+    "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum",
+    "l1tex__t_sectors_pipe_lsu_mem_local_op_st.sum",
     "sm__warps_active.avg.pct_of_peak_sustained_active",
+    "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio",
+    "smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio",
+    "smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio",
     "launch__registers_per_thread",
     "launch__shared_mem_per_block_dynamic",
-    "smsp__sass_average_branch_targets_threads_uniform.pct",
+    "launch__shared_mem_per_block_static",
+    "launch__grid_size",
+    "launch__block_size",
+    "ncu_error",
 )
 
 
@@ -85,32 +109,151 @@ def extract_candidate(answer):
     return ""
 
 
+def initial_prompt_text(task) -> str:
+    return (
+        build_task_tree_card(task)
+        + "\nReturn one complete Python block defining ModelNew (using Triton, CuTe Python DSL "
+        + "`cutlass.cute`, or inline CUDA/CuTe C++ via `load_inline` with `-arch=sm_90a`). "
+        + "Preserve all parameters and buffers, handle the input contract, and use explicit arithmetic precision.\n\n"
+        + "Reference implementation:\n"
+        + "```python\n" + task.source_code.rstrip() + "\n```"
+    )
+
+
 def initial_prompt(task):
-    return [{
-        "role": "user",
-        "content": (
-            build_task_tree_card(task)
-            + "\nReturn one complete Python block. Preserve parameters and buffers, handle the input contract, "
-            + "and use explicit arithmetic precision.\n\nReference implementation:\n"
-            + chr(96) * 3 + "python\n" + task.source_code.rstrip() + "\n" + chr(96) * 3
-        ),
-    }]
+    return [{"role": "user", "content": initial_prompt_text(task)}]
 
 
-def format_feedback(gate, optimize_threshold: float = 1.3, best_passing_speedup: float | None = None):
-    """Build structured repair feedback (on failure) or profiler-guided optimization feedback
-    (on slow-but-correct passes)."""
+def _compact_gate_details(gate, optimize_threshold: float = 1.3) -> dict:
+    """Build structured NVCC/ptxas/NCU/verifier JSON summary without cutting off root errors."""
+    kstats = getattr(gate, "gate2_kernel_stats", None) or {}
     if not gate.gate3_correct_ok:
         details = {
             "verdict": gate.verdict,
-            "error": (gate.error_detail or "")[:1200],
+            "backend": getattr(gate, "backend", "unknown"),
+            "compile_s": round(float(getattr(gate, "gate2_compile_s", 0.0) or 0.0), 2),
+            "error": (gate.error_detail or "")[:4000],
             "max_abs_err": gate.gate3_max_abs_err,
             "correctness_cases": [gate.gate3_edge_cases_passed, gate.gate3_edge_cases_total],
             "perturbation_ok": getattr(gate, "gate3_perturbation_ok", True),
         }
+        if kstats:
+            details["compiler_stats"] = kstats
         pert_findings = getattr(gate, "gate3_perturbation_findings", None) or []
         if pert_findings:
-            details["perturbation_findings"] = pert_findings[:4]
+            details["perturbation_findings"] = pert_findings[:6]
+        return details
+
+    ncu_raw = gate.gate4_ncu_metrics or {}
+    ncu_compact = {k: ncu_raw[k] for k in _HIGH_SIGNAL_NCU_KEYS if k in ncu_raw}
+    details = {
+        "verdict": gate.verdict,
+        "backend": getattr(gate, "backend", "unknown"),
+        "uses_custom_kernel": bool(getattr(gate, "uses_custom_kernel", True)),
+        "baseline_ms": round(float(gate.gate4_baseline_ms), 4) if gate.gate4_baseline_ms is not None else None,
+        "candidate_ms": round(float(gate.gate4_candidate_ms), 4) if gate.gate4_candidate_ms is not None else None,
+        "speedup": round(float(gate.gate4_speedup), 3) if gate.gate4_speedup is not None else None,
+        "target_speedup": optimize_threshold,
+        "max_abs_err": gate.gate3_max_abs_err,
+    }
+    if kstats:
+        details["compiler_stats"] = kstats
+    prof_ops = getattr(gate, "gate4_profiler_top_ops", None) or ncu_raw.get("profiler_top_ops")
+    if prof_ops:
+        details["profiler_top_ops"] = prof_ops[:5]
+    if ncu_compact:
+        details["ncu_metrics"] = ncu_compact
+    nsys_summary = getattr(gate, "gate4_nsys_summary", None)
+    if isinstance(nsys_summary, dict) and nsys_summary:
+        details["nsys_summary"] = {k: (v[:5] if isinstance(v, list) else v) for k, v in nsys_summary.items()}
+    elif isinstance(nsys_summary, list) and nsys_summary:
+        details["nsys_summary"] = nsys_summary[:5]
+    return details
+
+
+def format_ledger_entry(turn: int, gate) -> str:
+    """One compact summary line per completed attempt for the Kevin-32B Attempt Ledger."""
+    backend = getattr(gate, "backend", "unknown")
+    verdict = getattr(gate, "verdict", "unknown")
+    kstats = getattr(gate, "gate2_kernel_stats", None) or {}
+    regs = kstats.get("ptxas_registers", kstats.get("n_regs"))
+    spills = kstats.get("ptxas_spill_stores", kstats.get("n_spills"))
+    reg_str = f" regs={regs}" if regs is not None else ""
+    spill_str = f" spills={spills}B" if spills else ""
+    if gate.gate3_correct_ok:
+        sp = f"{float(gate.gate4_speedup):.3f}x" if gate.gate4_speedup is not None else "n/a"
+        ncu_raw = gate.gate4_ncu_metrics or {}
+        diag = ncu_raw.get("bottleneck_diagnosis", "")
+        diag_str = f" | diag={diag[:140]}" if diag else ""
+        err_str = f"{float(gate.gate3_max_abs_err):.2e}" if gate.gate3_max_abs_err is not None else "n/a"
+        return f"- Turn {turn}: PASS ({backend}) speedup={sp} err={err_str}{reg_str}{spill_str}{diag_str}"
+    err_one_line = " ".join((gate.error_detail or verdict).splitlines()[:2])[:220]
+    return f"- Turn {turn}: FAIL ({backend}, {verdict}){reg_str}{spill_str} | {err_one_line}"
+
+
+def build_attempt_ledger_prompt(
+    task,
+    *,
+    ledger_lines: list[str],
+    latest_code: str,
+    latest_gate,
+    best_code: str | None = None,
+    best_speedup: float | None = None,
+    optimize_threshold: float = 1.3,
+) -> list[dict[str, str]]:
+    """Kevin-32B thought-masked Attempt Ledger rendered as a single clean user message.
+
+    Keeps full multi-turn memory (every prior attempt summary + best passing code if latest
+    regressed + latest attempt code + untruncated NVCC/NCU/verifier feedback) while remaining
+    100% aligned with `self_distill.py` and `grpo/offline.py`.
+    """
+    sections = [
+        initial_prompt_text(task),
+        "\n### ATTEMPT LEDGER (prior turns, reasoning omitted)\n" + "\n".join(ledger_lines),
+    ]
+    if best_code and best_code.strip() != latest_code.strip() and best_speedup is not None:
+        sections.append(
+            f"\n### BEST PASSING IMPLEMENTATION SO FAR (speedup={best_speedup:.3f}x)\n"
+            + "```python\n" + best_code.rstrip() + "\n```"
+        )
+    if latest_code:
+        sections.append(
+            "\n### LATEST ATTEMPT IMPLEMENTATION\n"
+            + "```python\n" + latest_code.rstrip() + "\n```"
+        )
+    if latest_gate is None:
+        sections.append(
+            "\n### LATEST VERIFIER FEEDBACK\n"
+            "No complete Python block defining `ModelNew` was found. Return one complete Python block defining ModelNew."
+        )
+    else:
+        details = _compact_gate_details(latest_gate, optimize_threshold=optimize_threshold)
+        if not latest_gate.gate3_correct_ok:
+            sections.append(
+                "\n### LATEST VERIFIER / COMPILER FAILURE\n"
+                + json.dumps(details, indent=2)
+                + "\nRepair the root cause above (fix compiler/CuTe/CUDA/Triton errors, numerical precision, or "
+                + "parameter/buffer preservation; if a backend repeatedly fails to compile or underperforms, you may "
+                + "switch between CuTe Python DSL, inline CUDA/CuTe C++ with `-arch=sm_90a`, and Triton). "
+                + "Return the complete Python implementation defining ModelNew."
+            )
+        else:
+            sections.append(
+                "\n### LATEST VERIFIER & HOPPER NCU PROFILER RESULT (correct, below target speedup)\n"
+                + json.dumps(details, indent=2)
+                + "\nEliminate the dominant bottleneck identified in `ncu_metrics` / `bottleneck_diagnosis` / "
+                + "`profiler_top_ops` (e.g., use Hopper WGMMA/TF32 Tensor Cores, fuse epilogue/reduction ops into "
+                + "the GEMM store, eliminate SMEM bank conflicts with Swizzle, reduce register spills, tune tile "
+                + "sizes / Split-K / async TMA or cp.async staging) while preserving exact correctness and all "
+                + "parameters/buffers. Return the complete Python implementation defining ModelNew."
+            )
+    return [{"role": "user", "content": "\n".join(sections)}]
+
+
+def format_feedback(gate, optimize_threshold: float = 1.3, best_passing_speedup: float | None = None):
+    """Backward-compatible single-turn feedback message helper."""
+    details = _compact_gate_details(gate, optimize_threshold=optimize_threshold)
+    if not gate.gate3_correct_ok:
         note = ""
         if best_passing_speedup is not None:
             note = (
@@ -127,36 +270,13 @@ def format_feedback(gate, optimize_threshold: float = 1.3, best_passing_speedup:
                 "accuracy) and return the entire Python implementation defining ModelNew."
             ),
         }
-
-    ncu_raw = gate.gate4_ncu_metrics or {}
-    ncu_compact = {k: ncu_raw[k] for k in _HIGH_SIGNAL_NCU_KEYS if k in ncu_raw}
-    details = {
-        "verdict": gate.verdict,
-        "baseline_ms": round(float(gate.gate4_baseline_ms), 4) if gate.gate4_baseline_ms is not None else None,
-        "candidate_ms": round(float(gate.gate4_candidate_ms), 4) if gate.gate4_candidate_ms is not None else None,
-        "speedup": round(float(gate.gate4_speedup), 3) if gate.gate4_speedup is not None else None,
-        "target_speedup": optimize_threshold,
-        "max_abs_err": gate.gate3_max_abs_err,
-    }
-    prof_ops = getattr(gate, "gate4_profiler_top_ops", None) or ncu_raw.get("profiler_top_ops")
-    if prof_ops:
-        details["profiler_top_ops"] = prof_ops[:5]
-    if ncu_compact:
-        details["ncu_metrics"] = ncu_compact
-    nsys_summary = getattr(gate, "gate4_nsys_summary", None)
-    if isinstance(nsys_summary, dict) and nsys_summary:
-        details["nsys_summary"] = {k: (v[:5] if isinstance(v, list) else v) for k, v in nsys_summary.items()}
-    elif isinstance(nsys_summary, list) and nsys_summary:
-        details["nsys_summary"] = nsys_summary[:5]
     return {
         "role": "user",
         "content": (
             "Observed verifier and profiler result (correct, but below target speedup):\n"
             + json.dumps(details)
-            + "\nEliminate the dominant bottleneck shown in the profiler telemetry (e.g., fuse operators, "
-            "improve memory coalescing/tiling/occupancy, reduce launch overhead, or tune Triton/CUDA block "
-            "sizes and Tensor Core usage) while preserving exact correctness and all parameters/buffers. "
-            "Return the entire Python implementation defining ModelNew."
+            + "\nEliminate the dominant bottleneck shown in the profiler telemetry while preserving exact "
+            "correctness and all parameters/buffers. Return the entire Python implementation defining ModelNew."
         ),
     }
 
@@ -196,6 +316,7 @@ def generate(args, messages):
 
 def evaluate(args, tasks):
     histories = {task.task_id: initial_prompt(task) for task in tasks}
+    ledgers: dict[str, list[str]] = {task.task_id: [] for task in tasks}
     scores = {
         task.task_id: {
             "task_id": task.task_id,
@@ -206,6 +327,8 @@ def evaluate(args, tasks):
             "best_turn": None,
             "solved_turn": None,
             "best_verdict": None,
+            "best_backend": None,
+            "best_uses_custom_kernel": False,
             "turns_used": 0,
             "rolled_back": False,
             "improved_speedup": False,
@@ -235,12 +358,9 @@ def evaluate(args, tasks):
             try:
                 for task, result in zip(active, results, strict=True):
                     code = extract_candidate(result["answer"])
-                    history = histories[task.task_id]
-                    del history[1:]
                     score = scores[task.task_id]
                     score["turns_used"] = turn
                     if code:
-                        history.append({"role": "assistant", "content": "```python\n" + code.rstrip() + "\n```"})
                         gate = verify_kernelbench_candidate(
                             task,
                             code,
@@ -253,7 +373,7 @@ def evaluate(args, tasks):
                         score["compile_ok"] |= gate.gate2_compile_ok
                         if gate.gate3_correct_ok:
                             cand_speedup = float(gate.gate4_speedup) if gate.gate4_speedup is not None else 0.0
-                            score["turn_speedups"].append({"turn": turn, "speedup": cand_speedup})
+                            score["turn_speedups"].append({"turn": turn, "speedup": cand_speedup, "backend": gate.backend})
                             prev_best = score.get("best_speedup")
                             if not score["correct_ok"]:
                                 score["correct_ok"] = True
@@ -261,11 +381,15 @@ def evaluate(args, tasks):
                                 score["best_speedup"] = cand_speedup
                                 score["best_turn"] = turn
                                 score["best_verdict"] = gate.verdict
+                                score["best_backend"] = gate.backend
+                                score["best_uses_custom_kernel"] = gate.uses_custom_kernel
                                 score["best_code"] = code
                             elif cand_speedup > (prev_best or 0.0):
                                 score["best_speedup"] = cand_speedup
                                 score["best_turn"] = turn
                                 score["best_verdict"] = gate.verdict
+                                score["best_backend"] = gate.backend
+                                score["best_uses_custom_kernel"] = gate.uses_custom_kernel
                                 score["best_code"] = code
                                 score["improved_speedup"] = True
                                 score["rolled_back"] = False
@@ -273,20 +397,31 @@ def evaluate(args, tasks):
                                 score["rolled_back"] = True
                         elif score["correct_ok"]:
                             score["rolled_back"] = True
-                        history.append(
-                            format_feedback(
-                                gate,
-                                optimize_threshold=args.optimize_threshold,
-                                best_passing_speedup=score.get("best_speedup") if score["correct_ok"] else None,
-                            )
+                        ledgers[task.task_id].append(format_ledger_entry(turn, gate))
+                        histories[task.task_id] = build_attempt_ledger_prompt(
+                            task,
+                            ledger_lines=ledgers[task.task_id],
+                            latest_code=code,
+                            latest_gate=gate,
+                            best_code=score.get("best_code") if score["correct_ok"] else None,
+                            best_speedup=score.get("best_speedup") if score["correct_ok"] else None,
+                            optimize_threshold=args.optimize_threshold,
                         )
                         verdict = asdict(gate)
                     else:
-                        history.append({"role": "assistant", "content": (result["answer"] or "")[:2000]})
                         verdict = {"verdict": "no_complete_implementation"}
                         if score["correct_ok"]:
                             score["rolled_back"] = True
-                        history.append({"role": "user", "content": "Return one complete Python block defining ModelNew."})
+                        ledgers[task.task_id].append(f"- Turn {turn}: FAIL (no complete ModelNew Python block)")
+                        histories[task.task_id] = build_attempt_ledger_prompt(
+                            task,
+                            ledger_lines=ledgers[task.task_id],
+                            latest_code=(result["answer"] or "")[:2000],
+                            latest_gate=None,
+                            best_code=score.get("best_code") if score["correct_ok"] else None,
+                            best_speedup=score.get("best_speedup") if score["correct_ok"] else None,
+                            optimize_threshold=args.optimize_threshold,
+                        )
                     attempts.write(json.dumps({"task_id": task.task_id, "turn": turn, **result,
                                                "candidate_code": code, "gate": verdict}) + "\n")
                     attempts.flush()
@@ -308,7 +443,7 @@ def main():
     parser.add_argument("--endpoint", default="http://127.0.0.1:8000")
     parser.add_argument("--concurrency", default=16, type=int)
     parser.add_argument("--turns", default=3, type=int)
-    parser.add_argument("--max-tokens", default=4096, type=int)
+    parser.add_argument("--max-tokens", default=6144, type=int)
     parser.add_argument("--seed", default=42, type=int)
     parser.add_argument("--sleep-engine", action="store_true")
     parser.add_argument("--correctness-only", action="store_true")

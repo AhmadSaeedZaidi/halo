@@ -1,0 +1,58 @@
+# Round 5 P4: Dedicated Hopper GEMM + CuTe Multi-Turn Offline GRPO (DAPO) v5 on 1x H200 (141 GB)
+# Base: merged `inkling2-mini-cute-sdft-v5` (post-SDFT Smoke Gate passing >=95% non-GEMM & >=60% CuTe compile@1)
+# Dataset: Task-grouped DatasetDict (zero holdout leakage via ast_sha256) of 3-turn NVCC/NCU Attempt-Ledger
+#          rollouts on ~25-30 KernelBench train GEMMs + 8 non-GEMM Triton replay anchors, scored with
+#          GEMM-aware custom-kernel reward (`--gemm-cute-reward`, blocking trivial torch.matmul fallbacks).
+
+model_name_or_path: /workspace/merged/inkling2-mini-cute-sdft-v5
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset: /workspace/datasets/inkling_gemm_cute_grpo_v5_ds
+reasoning_effort_field: reasoning_effort
+
+loss_type: dapo
+advantage_method: z_norm
+kl_beta: 0.03
+initial_min_log_prob: -0.5
+drop_degenerate_groups: true
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+optim: adamw_torch_fused
+bf16: true
+learning_rate: 5.0e-06
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 3
+num_train_epochs: 2.0
+max_prompt_length: 6144
+max_completion_length: 8192
+seed: 42
+
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: false
+
+output_dir: /workspace/checkpoints/inkling2-mini-grpo-v5-gemm-cute
+overwrite_output_dir: true
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+log_decoded_samples: true
+report_to: none

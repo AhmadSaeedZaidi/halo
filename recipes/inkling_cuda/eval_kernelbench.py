@@ -1,18 +1,14 @@
 # ruff: noqa: E501
 """KernelBench (Level 1 + Level 2) Real-Benchmark Evaluator for Inkling-2-Mini.
 
-Evaluates Base vs SFT vs SFT+SDPG/RL apples-to-apples on the canonical external
-ScalingIntelligence/KernelBench benchmark (zero train/eval leakage):
-  - Pins exact KernelBench Git commit SHA in the eval manifest.
-  - Evaluates a stratified 40-task subset (20 Level-1 + 20 Level-2) with
-    identical seed, verifier build, and GPU SKU.
-  - Wraps each KernelBench PyTorch reference module into a synthetic repo tree
-    (`ref_model.py`, `kernel_candidate.py`, `repo_tree.txt`) and runs either
-    single-shot or our multi-turn `agentic_opt_loop.py` + `kernel_verifier.py`
-    (with optional `--enable-ncu` for Modal `ncu.2025` hardware counters).
-  - Computes standard KernelBench metrics:
-      compile@k, correct@k, fast_1, fast_1.2, mean_speedup, geomean_speedup,
-      speedup_correct_only, round_gain, rollback_rate, ncu_gain.
+Round 5 Hopper CuTe / NVCC / NCU Upgrade:
+  - Wires persistent shared `TORCH_EXTENSIONS_DIR`, `CUTE_DSL_CACHE_DIR`, and `CUTLASS_PATH`
+    through `verify_kernel_candidate` with `compile_timeout_s=180.0`.
+  - Updates task tree card to explicitly allow Triton, CuTe Python DSL (`cutlass.cute`),
+    or inline CUDA / CuTe C++ (`#include <cute/tensor.hpp>` via `load_inline`).
+  - Preserves exact 3-seed numerical oracle, output-scale perturbation gate, op-aware
+    TF32-vs-TF32 (1e-2 TC / 1e-4 non-TC) + strict IEEE FP32 (1e-4) policy, and 3-repeat
+    interleaved timing (`warmup=25, rep=100`).
 """
 
 from __future__ import annotations
@@ -54,7 +50,7 @@ def ast_sha256(source_code: str) -> str:
 def _env_allow_tf32() -> bool:
     return os.environ.get("INKLING_ALLOW_TF32", "1").strip().lower() not in ("0", "false", "no")
 
-# Stratified 40-task KernelBench eval set (20 L1 + 20 L2, fixed IDs)
+
 STRATIFIED_L1_IDS: tuple[int, ...] = (
     1, 3, 6, 7, 9, 14, 18, 22, 23, 25,
     26, 29, 33, 36, 40, 42, 47, 50, 53, 68,
@@ -138,12 +134,12 @@ def load_stratified_tasks(
 
 
 def build_task_tree_card(task: KernelBenchTask, *, allow_tf32: bool | None = None) -> str:
-    """Build a synthetic repo call-graph tree card matching agentic_opt_loop.py."""
+    """Build a synthetic repo call-graph tree card."""
     tf32 = _env_allow_tf32() if allow_tf32 is None else bool(allow_tf32)
     uses_tc = task_uses_tensor_cores(task.source_code)
     if tf32 and uses_tc:
         tol_desc = (
-            "fp32 Tensor Core op (TF32-vs-TF32 enabled) -> rtol=atol=1e-2; "
+            "fp32 Tensor Core op (TF32-vs-TF32 enabled on Hopper sm_90a) -> rtol=atol=1e-2; "
             "fp16/bf16 -> 1e-2; every live parameter & buffer must also pass perturbation_gate."
         )
     elif tf32:
@@ -153,13 +149,13 @@ def build_task_tree_card(task: KernelBenchTask, *, allow_tf32: bool | None = Non
         )
     else:
         tol_desc = (
-            "strict IEEE fp32 -> rtol=atol=1e-4 (set input_precision='ieee' in Triton tl.dot); "
+            "strict IEEE fp32 -> rtol=atol=1e-4 (use FP32 FMA / input_precision='ieee'); "
             "fp16/bf16 -> 1e-2; every live parameter & buffer must also pass perturbation_gate."
         )
     return (
         f"KERNELBENCH TASK: {task.task_id} (Level {task.level})\n"
         f"├── ref_model.py  [PyTorch eager reference: Model, get_inputs(), get_init_inputs()]\n"
-        f"└── kernel_candidate.py  [Target: ModelNew(nn.Module) drop-in replacement using Triton/CUDA]\n"
+        f"└── kernel_candidate.py  [Target: ModelNew(nn.Module) using Triton / CuTe DSL (`cutlass.cute`) / inline CUDA-CuTe C++ (`sm_90a`)]\n"
         f"CONTRACT:\n"
         f"  - ModelNew(*get_init_inputs()) must accept exact *get_inputs() tensors on CUDA.\n"
         f"  - Output shape, dtype, and numerical values must match Model within tolerance:\n"
@@ -174,6 +170,11 @@ def verify_kernelbench_candidate(
     *,
     python_bin: str = sys.executable,
     triton_cache_dir: str = "/mnt/halo/triton_cache",
+    torch_extensions_dir: str | None = None,
+    cute_cache_dir: str | None = None,
+    cutlass_path: str | None = None,
+    compile_timeout_s: float = 180.0,
+    bench_timeout_s: float = 120.0,
     enable_ncu: bool = False,
     ncu_if_speedup_below: float | None = None,
     ncu_bin: str = "ncu",
@@ -183,19 +184,7 @@ def verify_kernelbench_candidate(
     perturbation_check: bool = True,
     measure_performance: bool = True,
 ) -> GateResult:
-    """Run our 4-Gate Verifier (+ optional ncu/nsys) on a KernelBench ModelNew candidate.
-
-    tolerance: when None (the default) the Gate-3 oracle uses an op-aware tolerance:
-        - When INKLING_ALLOW_TF32=1 (default on Hopper): Tensor Core ops (matmul/conv)
-          run TF32-vs-TF32 at rtol=atol=1e-2, while non-matmul/conv FP32 ops stay at
-          strict 1e-4; fp16/bf16 use 1e-2.
-        - When INKLING_ALLOW_TF32=0: all FP32 ops run strict IEEE FP32 at 1e-4.
-        Pass a float to force a fixed value.
-
-    perturbation_check: when True (the default) the oracle additionally runs
-        perturbation_gate.perturbation_check, which fails any candidate that
-        ignores or mis-scales a live parameter or buffer. See perturbation_gate.py.
-    """
+    """Run our 4-Gate Verifier (+ optional ncu/nsys) on a KernelBench ModelNew candidate."""
     uses_tc = task_uses_tensor_cores(task.source_code)
     with tempfile.TemporaryDirectory(prefix=f"kb_{task.task_id}_") as tmp:
         tmp_dir = Path(tmp)
@@ -237,8 +226,6 @@ def verify_kernelbench_candidate(
             "_USES_TC = " + repr(uses_tc) + "\n"
             "torch.backends.cuda.matmul.allow_tf32 = _ALLOW_TF32\n"
             "torch.backends.cudnn.allow_tf32 = _ALLOW_TF32\n"
-            "# Op-aware precision oracle: TF32-vs-TF32 (1e-2) only for matmul/conv ops when _ALLOW_TF32=True;\n"
-            "# non-Tensor-Core FP32 ops and INKLING_ALLOW_TF32=0 stay at strict IEEE 1e-4.\n"
             "_FP32_TOL = 1e-2 if (_ALLOW_TF32 and _USES_TC) else 1e-4\n"
             "_TOL = {torch.float32: _FP32_TOL, torch.float16: 1e-2, torch.bfloat16: 1e-2}\n"
             "_FORCED_TOL = " + repr(tolerance) + "\n"
@@ -311,7 +298,7 @@ def verify_kernelbench_candidate(
             "            evts.sort(key=lambda e: getattr(e, 'device_time_total', getattr(e, 'cuda_time_total', 0)), reverse=True)\n"
             "            profiler_top_ops = [\n"
             "                {\n"
-            "                    'name': e.key[:100],\n"
+            "                    'name': e.key[:160],\n"
             "                    'calls': int(e.count),\n"
             "                    'cuda_us': round(float(getattr(e, 'device_time_total', getattr(e, 'cuda_time_total', 0))), 2),\n"
             "                }\n"
@@ -338,6 +325,11 @@ def verify_kernelbench_candidate(
             halo_root=str(tmp_dir),
             python_bin=python_bin,
             triton_cache_dir=triton_cache_dir,
+            torch_extensions_dir=torch_extensions_dir,
+            cute_cache_dir=cute_cache_dir,
+            cutlass_path=cutlass_path,
+            compile_timeout_s=compile_timeout_s,
+            bench_timeout_s=bench_timeout_s,
             enable_ncu=enable_ncu,
             ncu_if_speedup_below=ncu_if_speedup_below,
             ncu_bin=ncu_bin,
