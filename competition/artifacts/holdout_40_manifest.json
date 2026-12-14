@@ -1,0 +1,411 @@
+{
+  "benchmark": "ScalingIntelligence/KernelBench",
+  "commit_sha": "423217d9fda91e0c2d67e4a43bf62f96f6d104f1",
+  "num_tasks": 40,
+  "l1_ids": [
+    1,
+    3,
+    6,
+    7,
+    9,
+    14,
+    18,
+    22,
+    23,
+    25,
+    26,
+    29,
+    33,
+    36,
+    40,
+    42,
+    47,
+    50,
+    53,
+    68
+  ],
+  "l2_ids": [
+    1,
+    6,
+    12,
+    18,
+    23,
+    29,
+    34,
+    41,
+    47,
+    53,
+    58,
+    63,
+    69,
+    74,
+    81,
+    86,
+    90,
+    93,
+    96,
+    99
+  ],
+  "tasks": [
+    {
+      "task_id": "L1_1_Square_matrix_multiplication_",
+      "level": 1,
+      "problem_num": 1,
+      "file_path": "KernelBench/level1/1_Square_matrix_multiplication_.py",
+      "sha256": "7626d611b8f2c97a71ae40d731da8cb7ba067dc43cc2f3e8185ad85c68533f30",
+      "ast_sha256": "e9dd2adf516e0af707132bee2ce39a1f0f5159f40da646a7c8fca170a90050cf",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L1_3_Batched_matrix_multiplication",
+      "level": 1,
+      "problem_num": 3,
+      "file_path": "KernelBench/level1/3_Batched_matrix_multiplication.py",
+      "sha256": "310fb3bdf4f69ea178a5b5868bf204e83196cba71e4750be3fbbcb68b78d37f7",
+      "ast_sha256": "a54a19ecd6818634f8c3dc23d6e7587d6ec28ba9263eb6fd4653ff2d41035e0f",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L1_6_Matmul_with_large_K_dimension_",
+      "level": 1,
+      "problem_num": 6,
+      "file_path": "KernelBench/level1/6_Matmul_with_large_K_dimension_.py",
+      "sha256": "18287323c43d000af0eaf384d8e142424182fb48e17cc317fc7009bb345bd7b0",
+      "ast_sha256": "f735a4636e558214ccde8576275aff047ef404500de3682ca6a042c34b8be733",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L1_7_Matmul_with_small_K_dimension_",
+      "level": 1,
+      "problem_num": 7,
+      "file_path": "KernelBench/level1/7_Matmul_with_small_K_dimension_.py",
+      "sha256": "66b12b830db873ab706900ffb52abd9fa43321829eee40a27d395441db2f2966",
+      "ast_sha256": "c00dcdcc72d1d0d9b1ac63983fddde4e00d1997808e9faa25f5bfcdffd0e255e",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+      "level": 1,
+      "problem_num": 9,
+      "file_path": "KernelBench/level1/9_Tall_skinny_matrix_multiplication_.py",
+      "sha256": "06a133f60f0d704b70014b210031e3937d7a183c90ea11800357ce6b55c89c18",
+      "ast_sha256": "db8ff96d7ade9dbf4029ed3b02dcadd7a80212fdf1f36b2a00d0fc3f235a638f",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+      "level": 1,
+      "problem_num": 14,
+      "file_path": "KernelBench/level1/14_Matmul_for_upper_triangular_matrices.py",
+      "sha256": "b661589687579a277b660c781f6f1e65921f7005e5fe85fb3de87e4cf9ea73aa",
+      "ast_sha256": "410a242a742fd5b1e083ab76529e469142c867508d3b77df88cbda08c710347e",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L1_18_Matmul_with_transposed_both",
+      "level": 1,
+      "problem_num": 18,
+      "file_path": "KernelBench/level1/18_Matmul_with_transposed_both.py",
+      "sha256": "58f61b728890855d009329dbdbd0da4ac7d9390e46f7199b27dc353dd512ad19",
+      "ast_sha256": "1aa81830c921420c75c41a09b8bcd80c9a201f4c97e5edca394bfffda4c49d9c",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L1_22_Tanh",
+      "level": 1,
+      "problem_num": 22,
+      "file_path": "KernelBench/level1/22_Tanh.py",
+      "sha256": "8d47a07cbd045c944bb0bbd613e9375ca8032f7062e36f7a5d3c427c30e88490",
+      "ast_sha256": "094390b802b75c35aeff2c73cae7774acf75d58300c805dd3488e7373e14ae8e",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_23_Softmax",
+      "level": 1,
+      "problem_num": 23,
+      "file_path": "KernelBench/level1/23_Softmax.py",
+      "sha256": "c9fa418447f2d64d5aeb4763d817137c1cb5a6b411a580f0b6291a7b29301d75",
+      "ast_sha256": "f69f5a806342b3f4317d8fa9523b33c774e7d122ff25618c4047e574a66f14cb",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_25_Swish",
+      "level": 1,
+      "problem_num": 25,
+      "file_path": "KernelBench/level1/25_Swish.py",
+      "sha256": "dbc25cc89be043065594c2882809b129a442af34ecdc280b9be2bc04597d653a",
+      "ast_sha256": "18b1cba10554e8834f3d79dcf2111a6a6747ef2cff039539110e6d3886089bf5",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_26_GELU_",
+      "level": 1,
+      "problem_num": 26,
+      "file_path": "KernelBench/level1/26_GELU_.py",
+      "sha256": "6c08367ffb8a4153714fb8390ece47d8f0294f9e2152245840f3a9764ac8b69b",
+      "ast_sha256": "50656590084ab3fc7d428cb867d83d7db4a2febba2a5d8daf304f06c373b1c71",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_29_Softplus",
+      "level": 1,
+      "problem_num": 29,
+      "file_path": "KernelBench/level1/29_Softplus.py",
+      "sha256": "dadaed23e8f0194fc4840b5af4d10d397f96f2034eca0e36653078b270ce8539",
+      "ast_sha256": "a27dceb353adbff28fdff0b7643f72cacced7d68cada4a000e7fbf0afe908ef1",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_33_BatchNorm",
+      "level": 1,
+      "problem_num": 33,
+      "file_path": "KernelBench/level1/33_BatchNorm.py",
+      "sha256": "0b7f5ca58d6ec76a6faef2f583fa84ab2c14c0bfd09e7faf8c6289187a56cfc4",
+      "ast_sha256": "203704dcfa7ac4f7498c1c0af553aba9fea128b97ff04de27f0bf3d3562c8acf",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_36_RMSNorm_",
+      "level": 1,
+      "problem_num": 36,
+      "file_path": "KernelBench/level1/36_RMSNorm_.py",
+      "sha256": "8f6ee1b9ee212f3cee1069eff2b7935482713c99596b1024801868065e5a2b1d",
+      "ast_sha256": "562b54421a72ce56c5f35c143276e602a2668d45d128dee61aea81e94824a168",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_40_LayerNorm",
+      "level": 1,
+      "problem_num": 40,
+      "file_path": "KernelBench/level1/40_LayerNorm.py",
+      "sha256": "8d975d7cee6946513dcfb6ba84c971e53a890f9d9c6f0a4fb828904941f25975",
+      "ast_sha256": "a0edca607aee09ac8a774e0d857351654fb179d60efa4b1fd9cd8da57418d280",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_42_Max_Pooling_2D",
+      "level": 1,
+      "problem_num": 42,
+      "file_path": "KernelBench/level1/42_Max_Pooling_2D.py",
+      "sha256": "615a5a6d6baa0d13774cc17b305dd0588625e13a829bdef16395f5cd101e06bc",
+      "ast_sha256": "61ef40f4e9166fe5406b8137c6ac8e994e58b50f07ad6eddf575b290d8da341d",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_47_Sum_reduction_over_a_dimension",
+      "level": 1,
+      "problem_num": 47,
+      "file_path": "KernelBench/level1/47_Sum_reduction_over_a_dimension.py",
+      "sha256": "537d2ff381740bdb54b5208f82187564f6733a30df918edbbf7a49d64bef17ab",
+      "ast_sha256": "956880214db39a4a89639e35af74c03b88ac73104eaac21e0b194b489651d2f8",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+      "level": 1,
+      "problem_num": 50,
+      "file_path": "KernelBench/level1/50_conv_standard_2D__square_input__square_kernel.py",
+      "sha256": "86ecad0e77b2c9f81d6c171f1325e85f4f23ae9ad4410bbfd096fca62e84d673",
+      "ast_sha256": "169825f09d8f20f3ab4bc2ce78e0b961eec3df0f469b0f3ee3a8ab5ba2c7408f",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L1_53_Min_reduction_over_a_dimension",
+      "level": 1,
+      "problem_num": 53,
+      "file_path": "KernelBench/level1/53_Min_reduction_over_a_dimension.py",
+      "sha256": "db0c4b3f62e99ffc3a2cacd10c919db886f49c6ec9d97b9fc1ce14ff1e0925a7",
+      "ast_sha256": "1df82855869793c3f594c1040ab9360160bc524a724a163c8e3036c5e0ecd974",
+      "uses_tensor_cores": false
+    },
+    {
+      "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+      "level": 1,
+      "problem_num": 68,
+      "file_path": "KernelBench/level1/68_conv_transposed_3D__square_input__asymmetric_kernel.py",
+      "sha256": "eb318ee386ec2d3581938f4099366a8872936949104eabe312ec325ffdc0abbc",
+      "ast_sha256": "aa41ae13131bf6425a01cd0a107666a60a7d8f508df3223d7f8f3f8af72d0b24",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+      "level": 2,
+      "problem_num": 1,
+      "file_path": "KernelBench/level2/1_Conv2D_ReLU_BiasAdd.py",
+      "sha256": "45ee3a3db038396c982207b36812086bf1b94472ebbf229c5e76c5ea0b90f89f",
+      "ast_sha256": "6907b05b51f88bf2683c94981bf195138cf13dd12829dd785951472f20715373",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+      "level": 2,
+      "problem_num": 6,
+      "file_path": "KernelBench/level2/6_Conv3d_Softmax_MaxPool_MaxPool.py",
+      "sha256": "55322b483d9bf27e0fefcdfd0e25f53172c194da6b47154d40bd39f781c60a46",
+      "ast_sha256": "fbe57f1e94b5f74a5639a8052726b1bba7bfbf615e047bbaa5641a6b7d5db3c8",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+      "level": 2,
+      "problem_num": 12,
+      "file_path": "KernelBench/level2/12_Gemm_Multiply_LeakyReLU.py",
+      "sha256": "0150537a4e53a29b1436d22667aa05b26c30301dd865d5ccf0f929b2c0cc29f6",
+      "ast_sha256": "631de8d62a5de998b1525a050cb0ccc3fb5189491cfa84c6a7904a978d8c71e4",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+      "level": 2,
+      "problem_num": 18,
+      "file_path": "KernelBench/level2/18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp.py",
+      "sha256": "0a7391a12a0c88164045b68580b57f51efee843465aa0060d86fbb5f00f65861",
+      "ast_sha256": "dcfbedc790ee4ab88953bc40a3f88131b01f20361171aaa0faba5dbeed9a4ef8",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+      "level": 2,
+      "problem_num": 23,
+      "file_path": "KernelBench/level2/23_Conv3d_GroupNorm_Mean.py",
+      "sha256": "9677116401cf1ec4ac00eb19cb6f08762d63b87b137e6ed10f2c8ec3741310fb",
+      "ast_sha256": "36d8610b90d3f8424a8d5289d891295b2ef66ccde2434c6939495dbe15c05568",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_29_Matmul_Mish_Mish",
+      "level": 2,
+      "problem_num": 29,
+      "file_path": "KernelBench/level2/29_Matmul_Mish_Mish.py",
+      "sha256": "f7b1c4c4c90d56de3dbd3605ed285d3e68efe5f6d98a245417533371c692b3ec",
+      "ast_sha256": "1c36e63746ed676d0645a028afadf6e4d44883ef019b27fbcce666120a9d4381",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+      "level": 2,
+      "problem_num": 34,
+      "file_path": "KernelBench/level2/34_ConvTranspose3d_LayerNorm_GELU_Scaling.py",
+      "sha256": "81095e0048e53905573b62f7e2bb37b77505a9fe4913fd8fe736669ffce3f23c",
+      "ast_sha256": "6beaa24d197e50916f0b7e3c2a46da466f30cf9938538f05b72182fd40e5e089",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+      "level": 2,
+      "problem_num": 41,
+      "file_path": "KernelBench/level2/41_Gemm_BatchNorm_GELU_ReLU.py",
+      "sha256": "e95f261a671d1b5a425ee132a8975f682420c861b97453340131579d212fc7db",
+      "ast_sha256": "2f1ae22a8ced41b6317e5fd702428a772d8e9aab3ccddddb4078477a89943815",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_47_Conv3d_Mish_Tanh",
+      "level": 2,
+      "problem_num": 47,
+      "file_path": "KernelBench/level2/47_Conv3d_Mish_Tanh.py",
+      "sha256": "dad33b133cc3a085e46d7237887e872c4c7c05dd34b48d742f6edabc87aa8b44",
+      "ast_sha256": "a20ddbb2e37fee2d106c01f03d5627650d8100ef2843885e0ec3fa5d224c9ea3",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+      "level": 2,
+      "problem_num": 53,
+      "file_path": "KernelBench/level2/53_Gemm_Scaling_Hardtanh_GELU.py",
+      "sha256": "d296d0b49a0a620b3528506997f600dd7c5635551a13c95b418428bbed50010e",
+      "ast_sha256": "78926e2f48152a1168e7834310f447bea0d3b877cf03ed7066493218868b0bee",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+      "level": 2,
+      "problem_num": 58,
+      "file_path": "KernelBench/level2/58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp.py",
+      "sha256": "d89693a52be9080caf580e0a21691a19d1cf9ef44c31a9466b6df97178ac9c21",
+      "ast_sha256": "a2aafe8a1d85d40c93484c0ac94d36b2a6e7bbc4fc8b4eb4ad930c4935f334c2",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_63_Gemm_ReLU_Divide",
+      "level": 2,
+      "problem_num": 63,
+      "file_path": "KernelBench/level2/63_Gemm_ReLU_Divide.py",
+      "sha256": "d4013c4cf5639bd56d28fd036c10c7c9103a6bd3573c3f6f79fd93a79bfc2a5a",
+      "ast_sha256": "bf405d013fefd184aa8c3b80fae346b7ea68d9cb4df848529405afa77b1d1c3d",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+      "level": 2,
+      "problem_num": 69,
+      "file_path": "KernelBench/level2/69_Conv2d_HardSwish_ReLU.py",
+      "sha256": "442df07c27315075294d997dcd7ce61310a7d41a8dff4033c33ef4cf61b4727e",
+      "ast_sha256": "46f2336fe424537f6d70e40456be391b9d97f6fd7321daaf88aa470432481b2e",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+      "level": 2,
+      "problem_num": 74,
+      "file_path": "KernelBench/level2/74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max.py",
+      "sha256": "7d05e9bcc2a444487b190089498e25fdcfd236ea00b844a5459ac13ce8121833",
+      "ast_sha256": "d3b76a7a82099450057a29330089ea161748d6fe4ff8b5d9ba6f008019397052",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+      "level": 2,
+      "problem_num": 81,
+      "file_path": "KernelBench/level2/81_Gemm_Swish_Divide_Clamp_Tanh_Clamp.py",
+      "sha256": "291d748f061f23d3bf97e012c69cf321cb8821159cce45e403af7cfaee7f14ed",
+      "ast_sha256": "629029b6cc5e25f3c95fb5a8c3774da28b2b510a4b36e7f8bb96023467939b21",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_86_Matmul_Divide_GELU",
+      "level": 2,
+      "problem_num": 86,
+      "file_path": "KernelBench/level2/86_Matmul_Divide_GELU.py",
+      "sha256": "d6fc788bd7aa852d0740320aa786189d89a6489ed9634ee0b28f488d809b335a",
+      "ast_sha256": "f8f18f12dc6801b136194b9feff871ad97a541c444f1c7dff3b034d182b19d05",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+      "level": 2,
+      "problem_num": 90,
+      "file_path": "KernelBench/level2/90_Conv3d_LeakyReLU_Sum_Clamp_GELU.py",
+      "sha256": "bd2eaa246f1176ad3bfb887b2ca27666f2f801a648cd4ffe5cf6aae49278dcb2",
+      "ast_sha256": "9c90be86ea9095d399605dfe9e26b740f29a1c45328342c9b59d9ca8615c7080",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+      "level": 2,
+      "problem_num": 93,
+      "file_path": "KernelBench/level2/93_ConvTranspose2d_Add_Min_GELU_Multiply.py",
+      "sha256": "3f9c3e542afa320508390c00b28bb407b3999caa919a5885bbd03e2c8f1df547",
+      "ast_sha256": "8f1811965ffcd4360bb0f53857cf20ca812e49022d129b072a76e4811c698828",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+      "level": 2,
+      "problem_num": 96,
+      "file_path": "KernelBench/level2/96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp.py",
+      "sha256": "164edd0135adff496adade63a772074630ebf2c13feaa450307d98a9728da2e6",
+      "ast_sha256": "24d8bb067f9578da08e4a750d6b72d05a816b732964e3720c325b8864fb3b2de",
+      "uses_tensor_cores": true
+    },
+    {
+      "task_id": "L2_99_Matmul_GELU_Softmax",
+      "level": 2,
+      "problem_num": 99,
+      "file_path": "KernelBench/level2/99_Matmul_GELU_Softmax.py",
+      "sha256": "a27769675f355605c1931433193bbf36a309e050c4b27d3e6375938f22329709",
+      "ast_sha256": "6caf70eaf64f9822a53835128cfb209be1fb1fa22caf7c86241773b341d9f54c",
+      "uses_tensor_cores": true
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "total_groups": 99,
+  "train_groups": 90,
+  "eval_groups": 9,
+  "unique_tasks": 69,
+  "eval_tasks": 4,
+  "source_counts": {
+    "triarch_rescored": 51,
+    "grpo_v3_turn1": 29,
+    "turn2_profiler_opt": 17,
+    "turn2_repair": 2
+  },
+  "turn_counts": {
+    "1": 80,
+    "2": 19
+  },
+  "oracle_id": "h200-tf32-pertgate-v2"
+}

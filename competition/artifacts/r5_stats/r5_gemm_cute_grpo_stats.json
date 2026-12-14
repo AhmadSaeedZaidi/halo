@@ -1,0 +1,16 @@
+{
+  "total_groups": 16,
+  "train_groups": 14,
+  "test_groups": 2,
+  "unique_tasks": 14,
+  "by_source": {
+    "r5_turn1": 10,
+    "r5_turn2_repair": 1,
+    "r5_turn2_ncu_opt": 5
+  },
+  "by_turn": {
+    "1": 10,
+    "2": 6
+  },
+  "dataset_out": "/tmp/halo_r5/datasets/inkling_gemm_cute_grpo_v5_ds"
+}

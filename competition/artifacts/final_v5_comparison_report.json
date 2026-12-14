@@ -1,0 +1,3902 @@
+{
+  "oracle_id": "h200-r5-hopper-cute-v1",
+  "models": {
+    "eval_base_strict": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.975,
+        "correct_at_k": 0.975,
+        "fast_1": 0.575,
+        "fast_1_2": 0.35,
+        "mean_speedup": 2.0856,
+        "speedup_correct_only": 2.1391,
+        "geomean_speedup_correct": 1.1532
+      },
+      "diagnostics": {
+        "conv_total": 13,
+        "conv_passed": 12,
+        "improved_speedup_tasks": 19,
+        "rolled_back_tasks": 15,
+        "perturbation_failures_total": 1,
+        "truncated_turns_total": 12
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.8,
+        "correct_at_k": 0.75,
+        "fast_1": 0.325,
+        "fast_1_2": 0.175,
+        "mean_speedup": 1.6882,
+        "speedup_correct_only": 2.2509,
+        "geomean_speedup_correct": 0.9883
+      }
+    },
+    "eval_base_6144_tail": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 1.0,
+        "fast_1": 0.575,
+        "fast_1_2": 0.375,
+        "mean_speedup": 2.133,
+        "speedup_correct_only": 2.133,
+        "geomean_speedup_correct": 1.1378
+      },
+      "diagnostics": {
+        "gemm_total": 29,
+        "gemm_metrics": {
+          "num_tasks": 29,
+          "compile_at_k": 1.0,
+          "correct_at_k": 1.0,
+          "fast_1": 0.4483,
+          "fast_1_2": 0.3103,
+          "mean_speedup": 1.1165,
+          "speedup_correct_only": 1.1165,
+          "geomean_speedup_correct": 0.9286
+        },
+        "non_gemm_total": 11,
+        "non_gemm_metrics": {
+          "num_tasks": 11,
+          "compile_at_k": 1.0,
+          "correct_at_k": 1.0,
+          "fast_1": 0.9091,
+          "fast_1_2": 0.5455,
+          "mean_speedup": 4.8128,
+          "speedup_correct_only": 4.8128,
+          "geomean_speedup_correct": 1.944
+        },
+        "conv_total": 13,
+        "conv_passed": 13,
+        "improved_speedup_tasks": 22,
+        "rolled_back_tasks": 15,
+        "perturbation_failures_total": 1,
+        "truncated_turns_total": 0,
+        "tail_extended_turns_total": 1
+      },
+      "turn1_metrics": {
+        "num_tasks": 7,
+        "compile_at_k": 1.0,
+        "correct_at_k": 1.0,
+        "fast_1": 0.4286,
+        "fast_1_2": 0.2857,
+        "mean_speedup": 0.891,
+        "speedup_correct_only": 0.891,
+        "geomean_speedup_correct": 0.593
+      }
+    },
+    "eval_grpo_v3_strict": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 1.0,
+        "fast_1": 0.55,
+        "fast_1_2": 0.3,
+        "mean_speedup": 1.154,
+        "speedup_correct_only": 1.154,
+        "geomean_speedup_correct": 0.9434
+      },
+      "diagnostics": {
+        "conv_total": 13,
+        "conv_passed": 13,
+        "improved_speedup_tasks": 16,
+        "rolled_back_tasks": 17,
+        "perturbation_failures_total": 2,
+        "truncated_turns_total": 2
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.9,
+        "correct_at_k": 0.7,
+        "fast_1": 0.3,
+        "fast_1_2": 0.2,
+        "mean_speedup": 0.7224,
+        "speedup_correct_only": 1.032,
+        "geomean_speedup_correct": 0.7563
+      }
+    },
+    "eval_sft_v3_strict": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.95,
+        "correct_at_k": 0.9,
+        "fast_1": 0.425,
+        "fast_1_2": 0.25,
+        "mean_speedup": 1.0256,
+        "speedup_correct_only": 1.1395,
+        "geomean_speedup_correct": 0.9357
+      },
+      "diagnostics": {
+        "conv_total": 13,
+        "conv_passed": 13,
+        "improved_speedup_tasks": 13,
+        "rolled_back_tasks": 18,
+        "perturbation_failures_total": 0,
+        "truncated_turns_total": 4
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.575,
+        "correct_at_k": 0.55,
+        "fast_1": 0.225,
+        "fast_1_2": 0.15,
+        "mean_speedup": 0.5486,
+        "speedup_correct_only": 0.9974,
+        "geomean_speedup_correct": 0.7313
+      }
+    },
+    "eval_grpo_v4_strict": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 1.0,
+        "fast_1": 0.5,
+        "fast_1_2": 0.325,
+        "mean_speedup": 1.1038,
+        "speedup_correct_only": 1.1038,
+        "geomean_speedup_correct": 0.8704
+      },
+      "diagnostics": {
+        "conv_total": 13,
+        "conv_passed": 13,
+        "improved_speedup_tasks": 20,
+        "rolled_back_tasks": 16,
+        "perturbation_failures_total": 2,
+        "truncated_turns_total": 3
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.825,
+        "correct_at_k": 0.725,
+        "fast_1": 0.375,
+        "fast_1_2": 0.25,
+        "mean_speedup": 0.7967,
+        "speedup_correct_only": 1.0989,
+        "geomean_speedup_correct": 0.7767
+      }
+    },
+    "eval_grpo_v5_gemm_cute": {
+      "final_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 1.0,
+        "fast_1": 0.6,
+        "fast_1_2": 0.4,
+        "mean_speedup": 1.9155,
+        "speedup_correct_only": 1.9155,
+        "geomean_speedup_correct": 1.0954
+      },
+      "diagnostics": {
+        "gemm_total": 29,
+        "gemm_metrics": {
+          "num_tasks": 29,
+          "compile_at_k": 1.0,
+          "correct_at_k": 1.0,
+          "fast_1": 0.4828,
+          "fast_1_2": 0.3448,
+          "mean_speedup": 1.0238,
+          "speedup_correct_only": 1.0238,
+          "geomean_speedup_correct": 0.9048
+        },
+        "non_gemm_total": 11,
+        "non_gemm_metrics": {
+          "num_tasks": 11,
+          "compile_at_k": 1.0,
+          "correct_at_k": 1.0,
+          "fast_1": 0.9091,
+          "fast_1_2": 0.5455,
+          "mean_speedup": 4.2664,
+          "speedup_correct_only": 4.2664,
+          "geomean_speedup_correct": 1.8133
+        },
+        "conv_total": 13,
+        "conv_passed": 13,
+        "improved_speedup_tasks": 16,
+        "rolled_back_tasks": 20,
+        "perturbation_failures_total": 1,
+        "truncated_turns_total": 1,
+        "tail_extended_turns_total": 2
+      },
+      "turn1_metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.975,
+        "correct_at_k": 0.875,
+        "fast_1": 0.45,
+        "fast_1_2": 0.325,
+        "mean_speedup": 1.6999,
+        "speedup_correct_only": 1.9428,
+        "geomean_speedup_correct": 0.9542
+      }
+    }
+  },
+  "strict_fp32_audit": {
+    "eval_base_strict": {
+      "num_tasks": 40,
+      "compile_at_k": 0.975,
+      "correct_at_k": 0.6,
+      "fast_1": 0.55,
+      "fast_1_2": 0.3,
+      "mean_speedup": 1.8924,
+      "speedup_correct_only": 3.1539,
+      "geomean_speedup_correct": 1.6249
+    },
+    "eval_base_6144_tail": {
+      "num_tasks": 40,
+      "compile_at_k": 1.0,
+      "correct_at_k": 0.625,
+      "fast_1": 0.55,
+      "fast_1_2": 0.35,
+      "mean_speedup": 2.0377,
+      "speedup_correct_only": 3.2604,
+      "geomean_speedup_correct": 1.722
+    },
+    "eval_grpo_v3_strict": {
+      "num_tasks": 40,
+      "compile_at_k": 1.0,
+      "correct_at_k": 0.575,
+      "fast_1": 0.55,
+      "fast_1_2": 0.225,
+      "mean_speedup": 0.8319,
+      "speedup_correct_only": 1.4467,
+      "geomean_speedup_correct": 1.3188
+    },
+    "eval_sft_v3_strict": {
+      "num_tasks": 40,
+      "compile_at_k": 0.95,
+      "correct_at_k": 0.575,
+      "fast_1": 0.425,
+      "fast_1_2": 0.15,
+      "mean_speedup": 0.7742,
+      "speedup_correct_only": 1.3464,
+      "geomean_speedup_correct": 1.2392
+    },
+    "eval_grpo_v4_strict": {
+      "num_tasks": 40,
+      "compile_at_k": 1.0,
+      "correct_at_k": 0.55,
+      "fast_1": 0.425,
+      "fast_1_2": 0.2,
+      "mean_speedup": 0.7565,
+      "speedup_correct_only": 1.3754,
+      "geomean_speedup_correct": 1.2342
+    },
+    "eval_grpo_v5_gemm_cute": {
+      "num_tasks": 40,
+      "compile_at_k": 1.0,
+      "correct_at_k": 0.625,
+      "fast_1": 0.55,
+      "fast_1_2": 0.275,
+      "mean_speedup": 1.6866,
+      "speedup_correct_only": 2.6985,
+      "geomean_speedup_correct": 1.4869
+    }
+  },
+  "custom_kernel_audit": {
+    "eval_base_strict": {
+      "eval_dir": "/workspace/evals/eval_base_strict",
+      "checkpoint_id": "eval_base_strict",
+      "all_40": {
+        "total": 40,
+        "correct": 39,
+        "fast_1_all": 23,
+        "fast_1_pure_custom": 11,
+        "mean_speedup_all": 2.0856,
+        "mean_speedup_pure_custom_only": 2.4906,
+        "backends": {
+          "triton": 35,
+          "pytorch_fallback": 4
+        },
+        "modes": {
+          "pure_custom": 25,
+          "pytorch_delegation": 4,
+          "hybrid_torch_plus_custom": 10
+        }
+      },
+      "gemm_tc": {
+        "total": 29,
+        "correct": 28,
+        "fast_1_all": 13,
+        "fast_1_pure_custom": 1,
+        "mean_speedup_all": 1.0512,
+        "mean_speedup_pure_custom_only": 0.6661,
+        "backends": {
+          "triton": 24,
+          "pytorch_fallback": 4
+        },
+        "modes": {
+          "pure_custom": 14,
+          "pytorch_delegation": 4,
+          "hybrid_torch_plus_custom": 10
+        }
+      },
+      "non_gemm": {
+        "total": 11,
+        "correct": 11,
+        "fast_1_all": 10,
+        "fast_1_pure_custom": 10,
+        "mean_speedup_all": 4.8128,
+        "mean_speedup_pure_custom_only": 4.8128,
+        "backends": {
+          "triton": 11
+        },
+        "modes": {
+          "pure_custom": 11
+        }
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3602,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9985,
+          "best_turn": 1,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "bmm"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_gemm_f32f32_tf32f32_f32_nn_n_tilesize64x256x32_warpgroupsize1x1x1_execute_segment_k_off_ke"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3049,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_splitk_kernel"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.5917,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_small_k_kernel"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8095,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.6702,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tri_matmul_kernel"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3861,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_t_kernel"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0012,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tanh_kernel"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.3253,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softmax_kernel"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.4667,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_swish_kernel"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0035,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gelu_kernel"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0848,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softplus_kernel_auto"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.2822,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_bn_eval_kernel"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.9592,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_rmsnorm_kernel"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 36.7721,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_norm_kernel"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.039,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_maxpool2d_kernel"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 0.8813,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_sum_dim1_kernel"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0137,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_kernel"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.1256,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_min_dim1_kernel"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 2.5873,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d",
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_indexed_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage4_wa"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.5006,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_conv_relu_bias_kernel"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0208,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "void at::native::(anonymous namespace)::cunn_SpatialSoftMaxForward<float, float, float, int, at::nat"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7579,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_leaky_kernel"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.995,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.2867,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0096,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 3.4935,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunct"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1281,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1977,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x64x32_stage5_warpsize2x2"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8418,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_scale_hardtanh_gelu_kernel"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.4464,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7496,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_linear_relu_div_kernel"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7373,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_conv_hardswish_relu_kernel"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7339,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8905,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_swish_div_clamp_tanh_clamp_kernel"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7112,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_div_gelu_kernel"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.3505,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize256x64x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7015,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunct"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "is_tc": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "best_turn": 3,
+          "backend": "failed",
+          "mode": "failed",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.2099,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_hsh_256x128_64x4_1x2_h_bz_coopA_bias_TNT"
+        }
+      ]
+    },
+    "eval_base_6144_tail": {
+      "eval_dir": "/workspace/evals/eval_base_6144_tail",
+      "checkpoint_id": "eval_base_6144_tail",
+      "all_40": {
+        "total": 40,
+        "correct": 40,
+        "fast_1_all": 23,
+        "fast_1_pure_custom": 12,
+        "mean_speedup_all": 2.133,
+        "mean_speedup_pure_custom_only": 2.4117,
+        "backends": {
+          "triton": 37,
+          "pytorch_fallback": 3
+        },
+        "modes": {
+          "pure_custom": 27,
+          "pytorch_delegation": 3,
+          "hybrid_torch_plus_custom": 10
+        }
+      },
+      "gemm_tc": {
+        "total": 29,
+        "correct": 29,
+        "fast_1_all": 13,
+        "fast_1_pure_custom": 2,
+        "mean_speedup_all": 1.1165,
+        "mean_speedup_pure_custom_only": 0.7609,
+        "backends": {
+          "triton": 26,
+          "pytorch_fallback": 3
+        },
+        "modes": {
+          "pure_custom": 16,
+          "pytorch_delegation": 3,
+          "hybrid_torch_plus_custom": 10
+        }
+      },
+      "non_gemm": {
+        "total": 11,
+        "correct": 11,
+        "fast_1_all": 10,
+        "fast_1_pure_custom": 10,
+        "mean_speedup_all": 4.8128,
+        "mean_speedup_pure_custom_only": 4.8128,
+        "backends": {
+          "triton": 11
+        },
+        "modes": {
+          "pure_custom": 11
+        }
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3602,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9985,
+          "best_turn": 1,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "bmm"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3049,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.5917,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8095,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.6702,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3861,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0012,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.3253,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.4667,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0035,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0848,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.2822,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.9592,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 36.7721,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.039,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 0.8813,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.126,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv2d_kernel"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.1256,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 2.5873,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d",
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2831,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_relu_bias_kernel"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.4499,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_tf32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize128x32x16_st"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7579,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.995,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.3486,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0096,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 3.4935,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1281,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1977,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8418,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 2.5421,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_kernel"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7496,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7427,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_conv_hardswish_relu_kernel"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7339,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8905,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7112,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.3505,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7015,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.407,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_convt_maxpool_sum_kernel"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.2099,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        }
+      ]
+    },
+    "eval_grpo_v3_strict": {
+      "eval_dir": "/workspace/evals/eval_grpo_v3_strict",
+      "checkpoint_id": "eval_grpo_v3_strict",
+      "all_40": {
+        "total": 40,
+        "correct": 40,
+        "fast_1_all": 22,
+        "fast_1_pure_custom": 10,
+        "mean_speedup_all": 1.154,
+        "mean_speedup_pure_custom_only": 1.0832,
+        "backends": {
+          "triton": 36,
+          "pytorch_fallback": 4
+        },
+        "modes": {
+          "pure_custom": 28,
+          "pytorch_delegation": 4,
+          "hybrid_torch_plus_custom": 8
+        }
+      },
+      "gemm_tc": {
+        "total": 29,
+        "correct": 29,
+        "fast_1_all": 12,
+        "fast_1_pure_custom": 0,
+        "mean_speedup_all": 0.9033,
+        "mean_speedup_pure_custom_only": 0.6098,
+        "backends": {
+          "triton": 25,
+          "pytorch_fallback": 4
+        },
+        "modes": {
+          "pure_custom": 17,
+          "pytorch_delegation": 4,
+          "hybrid_torch_plus_custom": 8
+        }
+      },
+      "non_gemm": {
+        "total": 11,
+        "correct": 11,
+        "fast_1_all": 10,
+        "fast_1_pure_custom": 10,
+        "mean_speedup_all": 1.8148,
+        "mean_speedup_pure_custom_only": 1.8148,
+        "backends": {
+          "triton": 11
+        },
+        "modes": {
+          "pure_custom": 11
+        }
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2123,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2674,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_bmm_kernel"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.332,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.5984,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "matmul"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_small_k_matmul_kernel"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7867,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tall_skinny_mm_kernel"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.631,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_triu_matmul_kernel"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2093,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_t_kernel"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0014,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tanh_kernel"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.3123,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softmax_kernel"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.4683,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_swish_kernel"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0033,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gelu_kernel"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0848,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softplus_kernel"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.4232,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_bn_apply_kernel"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.0864,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_rmsnorm_kernel"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.5998,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_layernorm_kernel"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.8677,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_maxpool2d_kernel"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 0.9015,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_sum_dim1_kernel"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8323,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv2d_kernel"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.2145,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_min_dim1_kernel"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0002,
+          "best_turn": 1,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2066,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_relu_bias_kernel"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0005,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7893,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_scale_leaky_kernel"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1003,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1248,
+          "best_turn": 3,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.6686,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_mish_mish_kernel"
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.9976,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "_ln_gelu_scale_kernel"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.644,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.gemm"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_bn_gelu_relu_kernel"
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0904,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x64x32_stage5_warpsize2x2"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7089,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_kernel"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.4811,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8012,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_relu_div_kernel"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.864,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_hardswish_relu_kernel"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7336,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9338,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_kernel"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8813,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_div_gelu_kernel"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.3507,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize256x64x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7022,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose2d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunct"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1545,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0922,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        }
+      ]
+    },
+    "eval_sft_v3_strict": {
+      "eval_dir": "/workspace/evals/eval_sft_v3_strict",
+      "checkpoint_id": "eval_sft_v3_strict",
+      "all_40": {
+        "total": 40,
+        "correct": 36,
+        "fast_1_all": 17,
+        "fast_1_pure_custom": 11,
+        "mean_speedup_all": 1.0256,
+        "mean_speedup_pure_custom_only": 1.1186,
+        "backends": {
+          "triton": 29,
+          "pytorch_fallback": 7
+        },
+        "modes": {
+          "pure_custom": 24,
+          "pytorch_delegation": 7,
+          "hybrid_torch_plus_custom": 5
+        }
+      },
+      "gemm_tc": {
+        "total": 29,
+        "correct": 25,
+        "fast_1_all": 7,
+        "fast_1_pure_custom": 1,
+        "mean_speedup_all": 0.7784,
+        "mean_speedup_pure_custom_only": 0.646,
+        "backends": {
+          "triton": 18,
+          "pytorch_fallback": 7
+        },
+        "modes": {
+          "pure_custom": 13,
+          "pytorch_delegation": 7,
+          "hybrid_torch_plus_custom": 5
+        }
+      },
+      "non_gemm": {
+        "total": 11,
+        "correct": 11,
+        "fast_1_all": 10,
+        "fast_1_pure_custom": 10,
+        "mean_speedup_all": 1.6772,
+        "mean_speedup_pure_custom_only": 1.6772,
+        "backends": {
+          "triton": 11
+        },
+        "modes": {
+          "pure_custom": 11
+        }
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2113,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9995,
+          "best_turn": 1,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "bmm"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_gemm_f32f32_tf32f32_f32_nn_n_tilesize64x256x32_warpgroupsize1x1x1_execute_segment_k_off_ke"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2109,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_splitk_kernel"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.5901,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7996,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tall_skinny_mm_kernel"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.6694,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_triu_matmul_kernel"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2202,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_tt_kernel"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0016,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tanh_kernel"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.3085,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softmax_kernel"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.4683,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_swish_kernel"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0035,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gelu_kernel"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0881,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softplus_kernel"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.4131,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_bn_eval_kernel"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.0852,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_rmsnorm_kernel"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.0202,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_layernorm_kernel"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.2186,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_maxpool2d_kernel"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 0.8312,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_sum_dim1_kernel"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8661,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv2d_kernel"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0109,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_min_reduce_kernel"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9998,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.1731,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_relu_bias_kernel"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9994,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0431,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "is_tc": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "best_turn": 3,
+          "backend": "failed",
+          "mode": "failed",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0012,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "is_tc": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "best_turn": 3,
+          "backend": "failed",
+          "mode": "failed",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.9477,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "_ln_gelu_scale_kernel"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "is_tc": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "best_turn": 3,
+          "backend": "failed",
+          "mode": "failed",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0958,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x64x32_stage5_warpsize2x2"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7219,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_scale_hardtanh_gelu_kernel"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.3882,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8119,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_relu_div_kernel"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9995,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize256x64x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9999,
+          "best_turn": 3,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.5483,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_swish_divide_clamp_tanh_clamp_kernel"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7256,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_divide_gelu_kernel"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.8492,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv3d_fused_kernel"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7019,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunct"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9996,
+          "best_turn": 3,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "is_tc": true,
+          "correct_ok": false,
+          "best_speedup": null,
+          "best_turn": 3,
+          "backend": "failed",
+          "mode": "failed",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": ""
+        }
+      ]
+    },
+    "eval_grpo_v4_strict": {
+      "eval_dir": "/workspace/evals/eval_grpo_v4_strict",
+      "checkpoint_id": "eval_grpo_v4_strict",
+      "all_40": {
+        "total": 40,
+        "correct": 40,
+        "fast_1_all": 20,
+        "fast_1_pure_custom": 11,
+        "mean_speedup_all": 1.1038,
+        "mean_speedup_pure_custom_only": 1.03,
+        "backends": {
+          "triton": 36,
+          "pytorch_fallback": 4
+        },
+        "modes": {
+          "pure_custom": 30,
+          "torch_compile": 2,
+          "pytorch_delegation": 2,
+          "hybrid_torch_plus_custom": 6
+        }
+      },
+      "gemm_tc": {
+        "total": 29,
+        "correct": 29,
+        "fast_1_all": 10,
+        "fast_1_pure_custom": 1,
+        "mean_speedup_all": 0.8807,
+        "mean_speedup_pure_custom_only": 0.6468,
+        "backends": {
+          "triton": 25,
+          "pytorch_fallback": 4
+        },
+        "modes": {
+          "pure_custom": 19,
+          "torch_compile": 2,
+          "pytorch_delegation": 2,
+          "hybrid_torch_plus_custom": 6
+        }
+      },
+      "non_gemm": {
+        "total": 11,
+        "correct": 11,
+        "fast_1_all": 10,
+        "fast_1_pure_custom": 10,
+        "mean_speedup_all": 1.692,
+        "mean_speedup_pure_custom_only": 1.692,
+        "backends": {
+          "triton": 11
+        },
+        "modes": {
+          "pure_custom": 11
+        }
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2192,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "matmul"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2699,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_bmm_kernel"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.4336,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_splitk_kernel"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7027,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7864,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tall_skinny_mm_kernel"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8392,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_triu_matmul_kernel"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2114,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_t_kernel"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0024,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tanh_kernel"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.3203,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softmax_kernel"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.4682,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_swish_kernel"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0035,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gelu_kernel"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0802,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softplus_kernel"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.415,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_bn_apply_kernel"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.0853,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_rmsnorm_kernel"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.0312,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_layernorm_kernel"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.2511,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_maxpool2d_kernel"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 0.8072,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_sum_dim1_kernel"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.5603,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_kernel"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.1472,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_min_dim1_kernel"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0002,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "torch_compile",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2251,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_relu_bias_kernel"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 2.6303,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_softmax_kernel"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.734,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_scale_leaky_kernel"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9399,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "matmul"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_TNN"
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.418,
+          "best_turn": 1,
+          "backend": "pytorch_fallback",
+          "mode": "torch_compile",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.662,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_mish_mish_kernel"
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.9492,
+          "best_turn": 1,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "_ln_gelu_scale_kernel"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7144,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.gemm"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_bn_gelu_relu_kernel"
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0877,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x64x32_stage5_warpsize2x2"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.687,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_scale_hardtanh_gelu_kernel"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.4827,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7871,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_relu_div_kernel"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.2824,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_hardswish_relu_kernel"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.1415,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_transpose3d_kernel"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7427,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_swish_divide_clamp_tanh_clamp_kernel"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.6606,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_div_gelu_kernel"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.3507,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize256x64x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7025,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose2d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunct"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.2221,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0969,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "matmul"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_hsh_256x128_64x4_1x2_h_bz_coopA_TNT"
+        }
+      ]
+    },
+    "eval_grpo_v5_gemm_cute": {
+      "eval_dir": "/workspace/evals/eval_grpo_v5_gemm_cute",
+      "checkpoint_id": "eval_grpo_v5_gemm_cute",
+      "all_40": {
+        "total": 40,
+        "correct": 40,
+        "fast_1_all": 24,
+        "fast_1_pure_custom": 12,
+        "mean_speedup_all": 1.9155,
+        "mean_speedup_pure_custom_only": 2.2071,
+        "backends": {
+          "triton": 37,
+          "pytorch_fallback": 3
+        },
+        "modes": {
+          "pure_custom": 27,
+          "pytorch_delegation": 3,
+          "hybrid_torch_plus_custom": 10
+        }
+      },
+      "gemm_tc": {
+        "total": 29,
+        "correct": 29,
+        "fast_1_all": 14,
+        "fast_1_pure_custom": 2,
+        "mean_speedup_all": 1.0238,
+        "mean_speedup_pure_custom_only": 0.7914,
+        "backends": {
+          "triton": 26,
+          "pytorch_fallback": 3
+        },
+        "modes": {
+          "pure_custom": 16,
+          "pytorch_delegation": 3,
+          "hybrid_torch_plus_custom": 10
+        }
+      },
+      "non_gemm": {
+        "total": 11,
+        "correct": 11,
+        "fast_1_all": 10,
+        "fast_1_pure_custom": 10,
+        "mean_speedup_all": 4.2664,
+        "mean_speedup_pure_custom_only": 4.2664,
+        "backends": {
+          "triton": 11
+        },
+        "modes": {
+          "pure_custom": 11
+        }
+      },
+      "tasks": [
+        {
+          "task_id": "L1_1_Square_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3513,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_kernel"
+        },
+        {
+          "task_id": "L1_3_Batched_matrix_multiplication",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.4262,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_bmm_kernel_auto"
+        },
+        {
+          "task_id": "L1_6_Matmul_with_large_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3744,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_splitk_kernel"
+        },
+        {
+          "task_id": "L1_7_Matmul_with_small_K_dimension_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7136,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_small_k_matmul_kernel"
+        },
+        {
+          "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8099,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tall_skinny_mm_kernel"
+        },
+        {
+          "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0004,
+          "best_turn": 1,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "matmul"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_gemm_f32f32_tf32f32_f32_nn_n_tilesize128x256x32_warpgroupsize2x1x1_execute_segment_k_off_k"
+        },
+        {
+          "task_id": "L1_18_Matmul_with_transposed_both",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.3739,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_t_both_kernel"
+        },
+        {
+          "task_id": "L1_22_Tanh",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.003,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_tanh_kernel"
+        },
+        {
+          "task_id": "L1_23_Softmax",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.3073,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softmax_kernel"
+        },
+        {
+          "task_id": "L1_25_Swish",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 2.4652,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_swish_kernel"
+        },
+        {
+          "task_id": "L1_26_GELU_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.004,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gelu_kernel"
+        },
+        {
+          "task_id": "L1_29_Softplus",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0821,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_softplus_kernel"
+        },
+        {
+          "task_id": "L1_33_BatchNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.4213,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_bn_normalize_kernel"
+        },
+        {
+          "task_id": "L1_36_RMSNorm_",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.4496,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_rmsnorm_kernel"
+        },
+        {
+          "task_id": "L1_40_LayerNorm",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 32.1512,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_norm_kernel"
+        },
+        {
+          "task_id": "L1_42_Max_Pooling_2D",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 3.0694,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_maxpool2d_kernel"
+        },
+        {
+          "task_id": "L1_47_Sum_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 0.9543,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_sum_dim_kernel"
+        },
+        {
+          "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.575,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv2d_kernel"
+        },
+        {
+          "task_id": "L1_53_Min_reduction_over_a_dimension",
+          "is_tc": false,
+          "correct_ok": true,
+          "best_speedup": 1.0225,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_min_dim1_kernel"
+        },
+        {
+          "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.4153,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose3d"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_transpose3d_kernel"
+        },
+        {
+          "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.2229,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x128x16_stage4_warpsize2x"
+        },
+        {
+          "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.4326,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_softmax_kernel"
+        },
+        {
+          "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8923,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_leaky_kernel"
+        },
+        {
+          "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1155,
+          "best_turn": 2,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        },
+        {
+          "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.3089,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize128x32x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_29_Matmul_Mish_Mish",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7521,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_mish_mish_kernel"
+        },
+        {
+          "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.9979,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "_fused_ln_gelu_scale_kernel"
+        },
+        {
+          "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.1248,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear",
+            "self.gemm"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        },
+        {
+          "task_id": "L2_47_Conv3d_Mish_Tanh",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.2061,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv3d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_tf32f32_tf32f32_f32_nhwckrsc_nchw_tilesize128x64x32_stage5_warpsize2x2"
+        },
+        {
+          "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7507,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.gemm"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_gemm_scale_hardtanh_gelu_kernel"
+        },
+        {
+          "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 2.5389,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_fused_convt3d_lse_kernel"
+        },
+        {
+          "task_id": "L2_63_Gemm_ReLU_Divide",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.8311,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_gemm_relu_div_kernel"
+        },
+        {
+          "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.7055,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_conv_hardswish_relu_kernel"
+        },
+        {
+          "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7327,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.2249,
+          "best_turn": 3,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        },
+        {
+          "task_id": "L2_86_Matmul_Divide_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.72,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "pure_custom",
+          "delegates_tc_in_forward": false,
+          "torch_tc_calls": [],
+          "runtime_has_cublas_cudnn": false,
+          "top_op_0": "_matmul_div_gelu_kernel"
+        },
+        {
+          "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.3497,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm80_xmma_fprop_implicit_gemm_f32f32_f32f32_f32_nchwkcrs_nchw_tilesize256x64x8_stage3_warpsize2x2x1_"
+        },
+        {
+          "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.7033,
+          "best_turn": 1,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "conv_transpose2d"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunct"
+        },
+        {
+          "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 0.9988,
+          "best_turn": 3,
+          "backend": "pytorch_fallback",
+          "mode": "pytorch_delegation",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "self.conv_transpose"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "sm90_xmma_dgrad_implicit_gemm_indexed_f32f32_tf32f32_f32_nhwckrsc_nhwc_tilesize256x64x32_warpgroupsi"
+        },
+        {
+          "task_id": "L2_99_Matmul_GELU_Softmax",
+          "is_tc": true,
+          "correct_ok": true,
+          "best_speedup": 1.0422,
+          "best_turn": 2,
+          "backend": "triton",
+          "mode": "hybrid_torch_plus_custom",
+          "delegates_tc_in_forward": true,
+          "torch_tc_calls": [
+            "linear"
+          ],
+          "runtime_has_cublas_cudnn": true,
+          "top_op_0": "nvjet_sm90_sss_tf32_128x256_32x4_2x1_v_bz_coopA_bias_TNN"
+        }
+      ]
+    }
+  }
+}

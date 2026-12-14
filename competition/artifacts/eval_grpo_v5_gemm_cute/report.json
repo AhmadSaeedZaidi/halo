@@ -1,0 +1,1263 @@
+{
+  "eval_name": "eval_grpo_v5_gemm_cute",
+  "model_path": "/tmp/halo_r5/merged/inkling2-mini-grpo-v5-gemm-cute",
+  "oracle_id": "h200-r5-hopper-cute-v1",
+  "allow_tf32": "1",
+  "turns": 3,
+  "max_new_tokens": 6144,
+  "tail_extra_tokens": 2048,
+  "tail_max_rounds": 2,
+  "optimize_threshold": 1.3,
+  "merged_from_base_report": null,
+  "rerun_task_ids": null,
+  "final_metrics": {
+    "num_tasks": 40,
+    "compile_at_k": 1.0,
+    "correct_at_k": 1.0,
+    "fast_1": 0.6,
+    "fast_1_2": 0.4,
+    "mean_speedup": 1.9155,
+    "speedup_correct_only": 1.9155,
+    "geomean_speedup_correct": 1.0954
+  },
+  "diagnostics": {
+    "gemm_total": 29,
+    "gemm_metrics": {
+      "num_tasks": 29,
+      "compile_at_k": 1.0,
+      "correct_at_k": 1.0,
+      "fast_1": 0.4828,
+      "fast_1_2": 0.3448,
+      "mean_speedup": 1.0238,
+      "speedup_correct_only": 1.0238,
+      "geomean_speedup_correct": 0.9048
+    },
+    "non_gemm_total": 11,
+    "non_gemm_metrics": {
+      "num_tasks": 11,
+      "compile_at_k": 1.0,
+      "correct_at_k": 1.0,
+      "fast_1": 0.9091,
+      "fast_1_2": 0.5455,
+      "mean_speedup": 4.2664,
+      "speedup_correct_only": 4.2664,
+      "geomean_speedup_correct": 1.8133
+    },
+    "conv_total": 13,
+    "conv_passed": 13,
+    "improved_speedup_tasks": 16,
+    "rolled_back_tasks": 20,
+    "perturbation_failures_total": 1,
+    "truncated_turns_total": 1,
+    "tail_extended_turns_total": 2
+  },
+  "rounds": [
+    {
+      "turn": 1,
+      "active_tasks": 40,
+      "truncated": 0,
+      "metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 0.975,
+        "correct_at_k": 0.875,
+        "fast_1": 0.45,
+        "fast_1_2": 0.325,
+        "mean_speedup": 1.6999,
+        "speedup_correct_only": 1.9428,
+        "geomean_speedup_correct": 0.9542
+      }
+    },
+    {
+      "turn": 2,
+      "active_tasks": 29,
+      "truncated": 1,
+      "metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 0.975,
+        "fast_1": 0.575,
+        "fast_1_2": 0.4,
+        "mean_speedup": 1.8824,
+        "speedup_correct_only": 1.9307,
+        "geomean_speedup_correct": 1.086
+      }
+    },
+    {
+      "turn": 3,
+      "active_tasks": 27,
+      "truncated": 0,
+      "metrics": {
+        "num_tasks": 40,
+        "compile_at_k": 1.0,
+        "correct_at_k": 1.0,
+        "fast_1": 0.6,
+        "fast_1_2": 0.4,
+        "mean_speedup": 1.9155,
+        "speedup_correct_only": 1.9155,
+        "geomean_speedup_correct": 1.0954
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "L1_1_Square_matrix_multiplication_",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.3513,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.autotune(\n    configs=[\n        triton.Config({'BM': 128, 'BN': 128, 'BK': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 128, 'BN': 256, 'BK': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 128, 'BN': 128, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n        triton.Config({'BM': 256, 'BN': 128, 'BK': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 128, 'BN': 256, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 64, 'BN': 256, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n    ],\n    key=['M', 'N', 'K'],\n)\n@triton.jit\ndef _matmul_kernel(\n    A, B, C,\n    M, N, K,\n    sam, sak,\n    sbk, sbn,\n    scm, scn,\n    BM: tl.constexpr,\n    BN: tl.constexpr,\n    BK: tl.constexpr,\n    GROUP_M: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    num_pid_m = tl.cdiv(M, BM)\n    num_pid_n = tl.cdiv(N, BN)\n    num_pid_in_group = GROUP_M * num_pid_n\n    group_id = pid // num_pid_in_group\n    first_pid_m = group_id * GROUP_M\n    group_size_m = min(num_pid_m - first_pid_m, GROUP_M)\n    pid_m = first_pid_m + ((pid % num_pid_in_group) % group_size_m)\n    pid_n = (pid % num_pid_in_group) // group_size_m\n\n    offs_m = pid_m * BM + tl.arange(0, BM)\n    offs_n = pid_n * BN + tl.arange(0, BN)\n    offs_k = tl.arange(0, BK)\n\n    acc = tl.zeros((BM, BN), dtype=tl.float32)\n\n    A_ptr = A + offs_m[:, None] * sam + offs_k[None, :] * sak\n    B_ptr = B + offs_k[:, None] * sbk + offs_n[None, :] * sbn\n\n    for k in range(0, K, BK):\n        a = tl.load(A_ptr, mask=(offs_m[:, None] < M) & ((k + offs_k)[None, :] < K), other=0.0)\n        b = tl.load(B_ptr, mask=((k + offs_k)[:, None] < K) & (offs_n[None, :] < N), other=0.0)\n        acc = tl.dot(a, b, acc, input_precision=\"tf32\")\n        A_ptr += BK * sak\n        B_ptr += BK * sbk\n\n    tl.store(\n        C + offs_m[:, None] * scm + offs_n[None, :] * scn,\n        acc,\n        mask=(offs_m[:, None] < M) & (offs_n[None, :] < N),\n    )\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:\n        A = A.contiguous()\n        B = B.contiguous()\n        M, K = A.shape\n        K2, N = B.shape\n        C = torch.empty((M, N), device=A.device, dtype=torch.float32)\n\n        grid = lambda META: (triton.cdiv(M, META['BM']) * triton.cdiv(N, META['BN']),)\n        _matmul_kernel[grid](\n            A, B, C,\n            M, N, K,\n            A.stride(0), A.stride(1),\n            B.stride(0), B.stride(1),\n            C.stride(0), C.stride(1),\n        )\n        return C\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.2101
+        },
+        {
+          "turn": 2,
+          "speedup": 0.3513
+        }
+      ]
+    },
+    {
+      "task_id": "L1_3_Batched_matrix_multiplication",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.4262,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _bmm_kernel(\n    A, B, C,\n    M, N, K,\n    stride_ab, stride_am, stride_ak,\n    stride_bb, stride_bk, stride_bn,\n    stride_cb, stride_cm, stride_cn,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n    pid_b = tl.program_id(2)\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    offs_k = tl.arange(0, BLOCK_K)\n\n    a_ptrs = A + pid_b * stride_ab + offs_m[:, None] * stride_am + offs_k[None, :] * stride_ak\n    b_ptrs = B + pid_b * stride_bb + offs_k[:, None] * stride_bk + offs_n[None, :] * stride_bn\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n    for k in range(0, K, BLOCK_K):\n        k_mask = (k + offs_k) < K\n        a = tl.load(a_ptrs, mask=(offs_m[:, None] < M) & k_mask[None, :], other=0.0)\n        b = tl.load(b_ptrs, mask=k_mask[:, None] & (offs_n[None, :] < N), other=0.0)\n        acc = tl.dot(a, b, acc, input_precision=\"tf32\")\n        a_ptrs += BLOCK_K * stride_ak\n        b_ptrs += BLOCK_K * stride_bk\n\n    c_ptrs = C + pid_b * stride_cb + offs_m[:, None] * stride_cm + offs_n[None, :] * stride_cn\n    tl.store(c_ptrs, acc, mask=(offs_m[:, None] < M) & (offs_n[None, :] < N))\n\n\ndef _configs():\n    cfgs = []\n    for bm, bn, bk, w, s in [\n        (128, 128, 32, 8, 3),\n        (128, 256, 32, 8, 3),\n        (128, 128, 64, 8, 4),\n        (256, 128, 32, 8, 3),\n        (128, 256, 64, 8, 3),\n        (64, 256, 64, 4, 4),\n        (128, 128, 64, 8, 3),\n    ]:\n        cfgs.append(triton.Config({'BLOCK_M': bm, 'BLOCK_N': bn, 'BLOCK_K': bk}, num_warps=w, num_stages=s))\n    return cfgs\n\n\n@triton.autotune(configs=_configs(), key=['M', 'N', 'K'])\n@triton.jit\ndef _bmm_kernel_auto(\n    A, B, C,\n    M, N, K,\n    stride_ab, stride_am, stride_ak,\n    stride_bb, stride_bk, stride_bn,\n    stride_cb, stride_cm, stride_cn,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n    pid_b = tl.program_id(2)\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    offs_k = tl.arange(0, BLOCK_K)\n\n    a_ptrs = A + pid_b * stride_ab + offs_m[:, None] * stride_am + offs_k[None, :] * stride_ak\n    b_ptrs = B + pid_b * stride_bb + offs_k[:, None] * stride_bk + offs_n[None, :] * stride_bn\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n    for k in range(0, K, BLOCK_K):\n        k_mask = (k + offs_k) < K\n        a = tl.load(a_ptrs, mask=(offs_m[:, None] < M) & k_mask[None, :], other=0.0)\n        b = tl.load(b_ptrs, mask=k_mask[:, None] & (offs_n[None, :] < N), other=0.0)\n        acc = tl.dot(a, b, acc, input_precision=\"tf32\")\n        a_ptrs += BLOCK_K * stride_ak\n        b_ptrs += BLOCK_K * stride_bk\n\n    c_ptrs = C + pid_b * stride_cb + offs_m[:, None] * stride_cm + offs_n[None, :] * stride_cn\n    tl.store(c_ptrs, acc, mask=(offs_m[:, None] < M) & (offs_n[None, :] < N))\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:\n        A = A.contiguous()\n        B = B.contiguous()\n        batch, m, k = A.shape\n        _, k2, n = B.shape\n        C = torch.empty((batch, m, n), device=A.device, dtype=torch.float32)\n\n        grid = lambda META: (triton.cdiv(m, META['BLOCK_M']), triton.cdiv(n, META['BLOCK_N']), batch)\n        _bmm_kernel_auto[grid](\n            A, B, C,\n            m, n, k,\n            A.stride(0), A.stride(1), A.stride(2),\n            B.stride(0), B.stride(1), B.stride(2),\n            C.stride(0), C.stride(1), C.stride(2),\n        )\n        return C\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.2522
+        },
+        {
+          "turn": 2,
+          "speedup": 0.4262
+        },
+        {
+          "turn": 3,
+          "speedup": 0.2781
+        }
+      ]
+    },
+    {
+      "task_id": "L1_6_Matmul_with_large_K_dimension_",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.3744,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _splitk_kernel(\n    A, B, P,\n    M, N, K,\n    stride_am, stride_ak,\n    stride_bk, stride_bn,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n    SPLIT_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n    pid_k = tl.program_id(2)\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n\n    k_chunk = K // SPLIT_K\n    k_start = pid_k * k_chunk\n    k_end = tl.minimum(k_start + k_chunk, K)\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n    for k in range(k_start, k_end, BLOCK_K):\n        offs_k = k + tl.arange(0, BLOCK_K)\n        a = tl.load(\n            A + offs_m[:, None] * stride_am + offs_k[None, :] * stride_ak,\n            mask=(offs_m[:, None] < M) & (offs_k[None, :] < K),\n            other=0.0,\n        )\n        b = tl.load(\n            B + offs_k[:, None] * stride_bk + offs_n[None, :] * stride_bn,\n            mask=(offs_k[:, None] < K) & (offs_n[None, :] < N),\n            other=0.0,\n        )\n        acc += tl.dot(a, b, input_precision=\"tf32\")\n\n    mask = (offs_m[:, None] < M) & (offs_n[None, :] < N)\n    p_ptrs = P + pid_k * M * N + offs_m[:, None] * N + offs_n[None, :]\n    tl.store(p_ptrs, acc, mask=mask)\n\n\n@triton.jit\ndef _reduce_kernel(\n    P, C,\n    MN,\n    SPLIT_K: tl.constexpr,\n    BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < MN\n    acc = tl.zeros((BLOCK,), dtype=tl.float32)\n    for s in tl.static_range(SPLIT_K):\n        acc += tl.load(P + s * MN + offs, mask=mask, other=0.0)\n    tl.store(C + offs, acc, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:\n        A = A.contiguous()\n        B = B.contiguous()\n        M, K = A.shape\n        N = B.shape[1]\n\n        BLOCK_M, BLOCK_N, BLOCK_K = 128, 128, 64\n        SPLIT_K = 32\n\n        partials = torch.empty((SPLIT_K, M, N), device=A.device, dtype=torch.float32)\n\n        grid = (triton.cdiv(M, BLOCK_M), triton.cdiv(N, BLOCK_N), SPLIT_K)\n        _splitk_kernel[grid](\n            A, B, partials,\n            M, N, K,\n            A.stride(0), A.stride(1),\n            B.stride(0), B.stride(1),\n            BLOCK_M=BLOCK_M,\n            BLOCK_N=BLOCK_N,\n            BLOCK_K=BLOCK_K,\n            SPLIT_K=SPLIT_K,\n            num_warps=8,\n            num_stages=3,\n        )\n\n        out = torch.empty((M, N), device=A.device, dtype=torch.float32)\n        MN = M * N\n        BLOCK = 1024\n        _reduce_kernel[(triton.cdiv(MN, BLOCK),)](\n            partials, out, MN,\n            SPLIT_K=SPLIT_K,\n            BLOCK=BLOCK,\n            num_warps=4,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.2164
+        },
+        {
+          "turn": 2,
+          "speedup": 0.3744
+        }
+      ]
+    },
+    {
+      "task_id": "L1_7_Matmul_with_small_K_dimension_",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.7136,
+      "best_turn": 3,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.autotune(\n    configs=[\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 128, 'GROUP_M': 8}, num_warps=8, num_stages=2),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 256, 'GROUP_M': 8}, num_warps=8, num_stages=2),\n        triton.Config({'BLOCK_M': 64, 'BLOCK_N': 256, 'GROUP_M': 8}, num_warps=8, num_stages=2),\n        triton.Config({'BLOCK_M': 256, 'BLOCK_N': 128, 'GROUP_M': 8}, num_warps=8, num_stages=2),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 64, 'GROUP_M': 8}, num_warps=4, num_stages=2),\n        triton.Config({'BLOCK_M': 64, 'BLOCK_N': 128, 'GROUP_M': 8}, num_warps=4, num_stages=2),\n    ],\n    key=['M', 'N', 'K'],\n)\n@triton.jit\ndef _small_k_matmul_kernel(\n    A, B, C,\n    M, N, K,\n    stride_am, stride_ak,\n    stride_bk, stride_bn,\n    stride_cm, stride_cn,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n    GROUP_M: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    num_pid_m = tl.cdiv(M, BLOCK_M)\n    num_pid_n = tl.cdiv(N, BLOCK_N)\n    num_pid_in_group = GROUP_M * num_pid_n\n    group_id = pid // num_pid_in_group\n    first_pid_m = group_id * GROUP_M\n    group_size_m = min(num_pid_m - first_pid_m, GROUP_M)\n    pid_m = first_pid_m + ((pid % num_pid_in_group) % group_size_m)\n    pid_n = (pid % num_pid_in_group) // group_size_m\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    offs_k = tl.arange(0, BLOCK_K)\n\n    a_ptrs = A + offs_m[:, None] * stride_am + offs_k[None, :] * stride_ak\n    b_ptrs = B + offs_k[:, None] * stride_bk + offs_n[None, :] * stride_bn\n\n    a = tl.load(a_ptrs)\n    b = tl.load(b_ptrs)\n\n    acc = tl.dot(a, b, input_precision=\"tf32\")\n\n    c_ptrs = C + offs_m[:, None] * stride_cm + offs_n[None, :] * stride_cn\n    tl.store(c_ptrs, acc)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:\n        M, K = A.shape\n        K2, N = B.shape\n        assert K == K2\n\n        A = A.contiguous()\n        B = B.contiguous()\n        C = torch.empty((M, N), device=A.device, dtype=A.dtype)\n\n        BLOCK_K = triton.next_power_of_2(K)\n\n        grid = lambda META: (triton.cdiv(M, META['BLOCK_M']) * triton.cdiv(N, META['BLOCK_N']),)\n        _small_k_matmul_kernel[grid](\n            A, B, C,\n            M, N, K,\n            A.stride(0), A.stride(1),\n            B.stride(0), B.stride(1),\n            C.stride(0), C.stride(1),\n            BLOCK_K=BLOCK_K,\n        )\n        return C\n",
+      "turns_used": 3,
+      "rolled_back": false,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.591
+        },
+        {
+          "turn": 2,
+          "speedup": 0.4619
+        },
+        {
+          "turn": 3,
+          "speedup": 0.7136
+        }
+      ]
+    },
+    {
+      "task_id": "L1_9_Tall_skinny_matrix_multiplication_",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.8099,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _tall_skinny_mm_kernel(\n    A, B, C,\n    M, N, K,\n    stride_am, stride_ak,\n    stride_bk, stride_bn,\n    stride_cm, stride_cn,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    offs_k = tl.arange(0, BLOCK_K)\n\n    a_ptrs = A + offs_m[:, None] * stride_am + offs_k[None, :] * stride_ak\n    b_ptrs = B + offs_k[:, None] * stride_bk + offs_n[None, :] * stride_bn\n\n    a = tl.load(a_ptrs, mask=(offs_m[:, None] < M), other=0.0)\n    b = tl.load(b_ptrs, mask=(offs_n[None, :] < N), other=0.0)\n\n    acc = tl.dot(a, b, allow_tf32=True)\n\n    c_ptrs = C + offs_m[:, None] * stride_cm + offs_n[None, :] * stride_cn\n    mask = (offs_m[:, None] < M) & (offs_n[None, :] < N)\n    tl.store(c_ptrs, acc, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, A, B):\n        A = A.contiguous()\n        B = B.contiguous()\n        M, K = A.shape\n        K2, N = B.shape\n        out = torch.empty((M, N), device=A.device, dtype=A.dtype)\n\n        BLOCK_M = 128\n        BLOCK_N = 128\n        BLOCK_K = 32 if K <= 32 else triton.next_power_of_2(K)\n\n        grid = (triton.cdiv(M, BLOCK_M), triton.cdiv(N, BLOCK_N))\n        _tall_skinny_mm_kernel[grid](\n            A, B, out,\n            M, N, K,\n            A.stride(0), A.stride(1),\n            B.stride(0), B.stride(1),\n            out.stride(0), out.stride(1),\n            BLOCK_M=BLOCK_M,\n            BLOCK_N=BLOCK_N,\n            BLOCK_K=BLOCK_K,\n            num_warps=8,\n            num_stages=2,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.8099
+        },
+        {
+          "turn": 2,
+          "speedup": 0.6319
+        },
+        {
+          "turn": 3,
+          "speedup": 0.8094
+        }
+      ]
+    },
+    {
+      "task_id": "L1_14_Matmul_for_upper_triangular_matrices",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.0004,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "pytorch_fallback",
+      "best_code": "import torch\nimport torch.nn as nn\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super(ModelNew, self).__init__()\n        torch.backends.cuda.matmul.allow_tf32 = True\n        torch.backends.cudnn.allow_tf32 = True\n        try:\n            torch.set_float32_matmul_precision('high')\n        except Exception:\n            pass\n\n    def forward(self, A, B):\n        # Ensure CUDA fp32 inputs\n        if not A.is_cuda:\n            A = A.cuda()\n        if not B.is_cuda:\n            B = B.cuda()\n        A = A.contiguous().float()\n        B = B.contiguous().float()\n        C = torch.matmul(A, B)\n        return torch.triu(C)\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.0004
+        },
+        {
+          "turn": 2,
+          "speedup": 0.6314
+        }
+      ]
+    },
+    {
+      "task_id": "L1_18_Matmul_with_transposed_both",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.3739,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.autotune(\n    configs=[\n        triton.Config({'BM': 128, 'BN': 128, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 128, 'BN': 256, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 256, 'BN': 128, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 128, 'BN': 128, 'BK': 32, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n        triton.Config({'BM': 128, 'BN': 256, 'BK': 32, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n        triton.Config({'BM': 64, 'BN': 256, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n        triton.Config({'BM': 128, 'BN': 64, 'BK': 64, 'GROUP_M': 8}, num_warps=4, num_stages=4),\n    ],\n    key=['M', 'N', 'K'],\n)\n@triton.jit\ndef _matmul_t_both_kernel(\n    A, B, C,\n    M, N, K,\n    stride_ak, stride_am,\n    stride_bn, stride_bk,\n    stride_cm, stride_cn,\n    BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, GROUP_M: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    num_pid_m = tl.cdiv(M, BM)\n    num_pid_n = tl.cdiv(N, BN)\n    num_pid_in_group = GROUP_M * num_pid_n\n    group_id = pid // num_pid_in_group\n    first_pid_m = group_id * GROUP_M\n    group_size_m = min(num_pid_m - first_pid_m, GROUP_M)\n    pid_m = first_pid_m + ((pid % num_pid_in_group) % group_size_m)\n    pid_n = (pid % num_pid_in_group) // group_size_m\n\n    offs_m = pid_m * BM + tl.arange(0, BM)\n    offs_n = pid_n * BN + tl.arange(0, BN)\n    offs_k = tl.arange(0, BK)\n\n    acc = tl.zeros((BM, BN), dtype=tl.float32)\n\n    A_ptr = A + offs_m[:, None] * stride_am + offs_k[None, :] * stride_ak\n    B_ptr = B + offs_n[None, :] * stride_bn + offs_k[:, None] * stride_bk\n\n    for k in range(0, K, BK):\n        k_idx = k + offs_k\n        a = tl.load(\n            A_ptr,\n            mask=(offs_m[:, None] < M) & (k_idx[None, :] < K),\n            other=0.0,\n        )\n        b = tl.load(\n            B_ptr,\n            mask=(offs_n[None, :] < N) & (k_idx[:, None] < K),\n            other=0.0,\n        )\n        acc = tl.dot(a, b, acc, input_precision=\"tf32\")\n        A_ptr += BK * stride_ak\n        B_ptr += BK * stride_bk\n\n    tl.store(\n        C + offs_m[:, None] * stride_cm + offs_n[None, :] * stride_cn,\n        acc,\n        mask=(offs_m[:, None] < M) & (offs_n[None, :] < N),\n    )\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:\n        K, M = A.shape\n        N = B.shape[0]\n        C = torch.empty((M, N), device=A.device, dtype=torch.float32)\n\n        grid = lambda META: (triton.cdiv(M, META['BM']) * triton.cdiv(N, META['BN']),)\n        _matmul_t_both_kernel[grid](\n            A, B, C,\n            M, N, K,\n            A.stride(0), A.stride(1),\n            B.stride(0), B.stride(1),\n            C.stride(0), C.stride(1),\n        )\n        return C\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.2182
+        },
+        {
+          "turn": 2,
+          "speedup": 0.3739
+        },
+        {
+          "turn": 3,
+          "speedup": 0.3709
+        }
+      ]
+    },
+    {
+      "task_id": "L1_22_Tanh",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.003,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\nfrom triton.language.extra import libdevice\n\n\n@triton.jit\ndef _tanh_kernel(x_ptr, y_ptr, n, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n\n    x = tl.load(x_ptr + offs, mask=mask)\n    y = libdevice.tanh(x)\n    tl.store(y_ptr + offs, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super(ModelNew, self).__init__()\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        if not x.is_cuda:\n            return torch.tanh(x)\n        xc = x.contiguous()\n        y = torch.empty_like(xc)\n        n = xc.numel()\n        if n == 0:\n            return y\n        BLOCK = 1024\n        grid = (triton.cdiv(n, BLOCK),)\n        _tanh_kernel[grid](xc, y, n, BLOCK=BLOCK, num_warps=4)\n        return y\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.003
+        },
+        {
+          "turn": 2,
+          "speedup": 0.912
+        },
+        {
+          "turn": 3,
+          "speedup": 1.003
+        }
+      ]
+    },
+    {
+      "task_id": "L1_23_Softmax",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.3073,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _softmax_kernel(\n    x_ptr, out_ptr, n_cols,\n    BLOCK: tl.constexpr,\n):\n    row = tl.program_id(0)\n    cols = tl.arange(0, BLOCK)\n    base = row.to(tl.int64) * n_cols\n\n    m = -float('inf')\n    s = 0.0\n    for start in range(0, n_cols, BLOCK):\n        idx = start + cols\n        mask = idx < n_cols\n        x = tl.load(x_ptr + base + idx, mask=mask, other=-float('inf'))\n        block_max = tl.max(x, axis=0)\n        new_m = tl.maximum(m, block_max)\n        # rescale previous sum and accumulate\n        s = s * tl.exp(m - new_m) + tl.sum(tl.exp(x - new_m), axis=0)\n        m = new_m\n\n    for start in range(0, n_cols, BLOCK):\n        idx = start + cols\n        mask = idx < n_cols\n        x = tl.load(x_ptr + base + idx, mask=mask, other=-float('inf'))\n        y = tl.exp(x - m) / s\n        tl.store(out_ptr + base + idx, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super(ModelNew, self).__init__()\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        x = x.contiguous()\n        batch, n_cols = x.shape\n        out = torch.empty_like(x)\n        grid = (batch,)\n        _softmax_kernel[grid](\n            x, out, n_cols,\n            BLOCK=2048,\n            num_warps=8,\n        )\n        return out\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.3073
+        }
+      ]
+    },
+    {
+      "task_id": "L1_25_Swish",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 2.4652,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _swish_kernel(x_ptr, y_ptr, n, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n\n    x = tl.load(x_ptr + offs, mask=mask)\n    y = x * tl.sigmoid(x)\n    tl.store(y_ptr + offs, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        x = x.contiguous()\n        y = torch.empty_like(x)\n        n = x.numel()\n        if n == 0:\n            return y\n        BLOCK = 1024\n        grid = (triton.cdiv(n, BLOCK),)\n        _swish_kernel[grid](x, y, n, BLOCK=BLOCK)\n        return y\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 2.4652
+        }
+      ]
+    },
+    {
+      "task_id": "L1_26_GELU_",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.004,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _gelu_kernel(x_ptr, y_ptr, n, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n\n    x = tl.load(x_ptr + offs, mask=mask, other=0.0).to(tl.float32)\n    y = 0.5 * x * (1.0 + tl.math.erf(x * 0.7071067811865476))\n    tl.store(y_ptr + offs, y.to(y_ptr.dtype.element_ty), mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        orig_shape = x.shape\n        x_c = x.contiguous()\n        n = x_c.numel()\n        out = torch.empty_like(x_c)\n        if n == 0:\n            return out.view(orig_shape)\n        BLOCK = 1024\n        grid = (triton.cdiv(n, BLOCK),)\n        _gelu_kernel[grid](x_c, out, n, BLOCK=BLOCK, num_warps=4)\n        return out.view(orig_shape)\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.004
+        },
+        {
+          "turn": 2,
+          "speedup": 0.9865
+        },
+        {
+          "turn": 3,
+          "speedup": 1.0038
+        }
+      ]
+    },
+    {
+      "task_id": "L1_29_Softplus",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.0821,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _softplus_kernel(x_ptr, out_ptr, n_elements, BLOCK: tl.constexpr):\n    pid = tl.program_id(axis=0)\n    offsets = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offsets < n_elements\n    x = tl.load(x_ptr + offsets, mask=mask, other=0.0)\n    # PyTorch softplus: x if x > 20 else log(1 + exp(x))\n    y = tl.where(x > 20.0, x, tl.log(1.0 + tl.exp(x)))\n    tl.store(out_ptr + offsets, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self):\n        super().__init__()\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        orig_shape = x.shape\n        x_c = x.contiguous()\n        n = x_c.numel()\n        out = torch.empty_like(x_c)\n        if n == 0:\n            return out.view(orig_shape)\n        BLOCK = 1024\n        grid = (triton.cdiv(n, BLOCK),)\n        _softplus_kernel[grid](x_c, out, n, BLOCK=BLOCK)\n        return out.view(orig_shape)\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.0821
+        },
+        {
+          "turn": 2,
+          "speedup": 1.0641
+        },
+        {
+          "turn": 3,
+          "speedup": 1.0595
+        }
+      ]
+    },
+    {
+      "task_id": "L1_33_BatchNorm",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.4213,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _bn_normalize_kernel(\n    x_ptr, y_ptr, mean_ptr, var_ptr, w_ptr, b_ptr,\n    total, HW, C, eps,\n    BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < total\n    channel = (offs // HW) % C\n    x = tl.load(x_ptr + offs, mask=mask)\n    m = tl.load(mean_ptr + channel, mask=mask)\n    v = tl.load(var_ptr + channel, mask=mask)\n    w = tl.load(w_ptr + channel, mask=mask)\n    b = tl.load(b_ptr + channel, mask=mask)\n    y = (x - m) / tl.sqrt(v + eps) * w + b\n    tl.store(y_ptr + offs, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, num_features: int):\n        super(ModelNew, self).__init__()\n        self.bn = nn.BatchNorm2d(num_features=num_features)\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        if not (x.is_cuda and x.dtype == torch.float32 and x.dim() == 4):\n            return self.bn(x)\n\n        x = x.contiguous()\n        N, C, H, W = x.shape\n        HW = H * W\n        total = N * C * HW\n        eps = self.bn.eps\n        momentum = self.bn.momentum\n\n        if self.training:\n            mean, var = torch.var_mean(x, dim=(0, 2, 3), unbiased=False)\n            # update running stats like nn.BatchNorm2d\n            with torch.no_grad():\n                self.bn.running_mean.mul_(1.0 - momentum).add_(mean * momentum)\n                n = N * HW\n                unbiased_var = var * (n / (n - 1)) if n > 1 else var\n                self.bn.running_var.mul_(1.0 - momentum).add_(unbiased_var * momentum)\n                self.bn.num_batches_tracked.add_(1)\n        else:\n            mean = self.bn.running_mean\n            var = self.bn.running_var\n\n        y = torch.empty_like(x)\n        BLOCK = 1024\n        grid = (triton.cdiv(total, BLOCK),)\n        _bn_normalize_kernel[grid](\n            x, y, mean, var, self.bn.weight, self.bn.bias,\n            total, HW, C, eps,\n            BLOCK=BLOCK,\n            num_warps=4,\n        )\n        return y\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.4213
+        }
+      ]
+    },
+    {
+      "task_id": "L1_36_RMSNorm_",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.4496,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _rmsnorm_kernel(\n    x_ptr, out_ptr, N, eps,\n    F: tl.constexpr, BLOCK: tl.constexpr,\n):\n    pid_b = tl.program_id(0)\n    pid_n = tl.program_id(1)\n    offs = pid_n * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < N\n    base = pid_b * F * N\n\n    acc = tl.zeros([BLOCK], dtype=tl.float32)\n    for f in tl.static_range(F):\n        v = tl.load(x_ptr + base + f * N + offs, mask=mask, other=0.0)\n        acc += v * v\n    rms = tl.sqrt(acc / F + eps)\n    inv = 1.0 / rms\n    for f in tl.static_range(F):\n        v = tl.load(x_ptr + base + f * N + offs, mask=mask, other=0.0)\n        tl.store(out_ptr + base + f * N + offs, v * inv, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, num_features: int, eps: float = 1e-5):\n        super().__init__()\n        self.num_features = num_features\n        self.eps = eps\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        x = x.contiguous()\n        B, F = x.shape[0], x.shape[1]\n        N = x.numel() // (B * F)\n        out = torch.empty_like(x)\n        BLOCK = 1024\n        grid = (B, triton.cdiv(N, BLOCK))\n        _rmsnorm_kernel[grid](\n            x, out, N, self.eps,\n            F=F, BLOCK=BLOCK,\n            num_warps=8,\n        )\n        return out\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.4496
+        }
+      ]
+    },
+    {
+      "task_id": "L1_40_LayerNorm",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 32.1512,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _partial_kernel(X, Part, N, chunk, S, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    row = pid // S\n    s = pid % S\n    start = s * chunk\n    end = tl.minimum(start + chunk, N)\n    acc = 0.0\n    acc2 = 0.0\n    for off in range(start, end, BLOCK):\n        offs = off + tl.arange(0, BLOCK)\n        mask = offs < end\n        x = tl.load(X + row * N + offs, mask=mask, other=0.0).to(tl.float32)\n        acc += tl.sum(x, axis=0)\n        acc2 += tl.sum(x * x, axis=0)\n    tl.store(Part + pid * 2 + 0, acc)\n    tl.store(Part + pid * 2 + 1, acc2)\n\n\n@triton.jit\ndef _final_kernel(Part, Stats, S, N, eps, BLOCK: tl.constexpr):\n    row = tl.program_id(0)\n    offs = tl.arange(0, BLOCK)\n    mask = offs < S\n    s = tl.load(Part + (row * S + offs) * 2 + 0, mask=mask, other=0.0)\n    q = tl.load(Part + (row * S + offs) * 2 + 1, mask=mask, other=0.0)\n    mean = tl.sum(s, axis=0) / N\n    var = tl.sum(q, axis=0) / N - mean * mean\n    var = tl.maximum(var, 0.0)\n    rstd = 1.0 / tl.sqrt(var + eps)\n    tl.store(Stats + row * 2 + 0, mean)\n    tl.store(Stats + row * 2 + 1, rstd)\n\n\n@triton.jit\ndef _norm_kernel(X, Y, W, B, Stats, N, chunk, S, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    row = pid // S\n    s = pid % S\n    mean = tl.load(Stats + row * 2 + 0)\n    rstd = tl.load(Stats + row * 2 + 1)\n    start = s * chunk\n    end = tl.minimum(start + chunk, N)\n    for off in range(start, end, BLOCK):\n        offs = off + tl.arange(0, BLOCK)\n        mask = offs < end\n        x = tl.load(X + row * N + offs, mask=mask, other=0.0).to(tl.float32)\n        w = tl.load(W + offs, mask=mask, other=0.0).to(tl.float32)\n        b = tl.load(B + offs, mask=mask, other=0.0).to(tl.float32)\n        y = (x - mean) * rstd * w + b\n        tl.store(Y + row * N + offs, y.to(Y.dtype.element_ty), mask=mask)\n\n\ndef _layer_norm_triton(x, weight, bias, eps):\n    orig_shape = x.shape\n    N = 1\n    for d in orig_shape[-len(weight.shape):]:\n        N *= d\n    M = x.numel() // N\n    x = x.contiguous()\n    w = weight.contiguous()\n    b = bias.contiguous()\n    y = torch.empty_like(x)\n\n    BLOCK = 8192\n    S = 64\n    chunk = ((N + S - 1) // S + BLOCK - 1) // BLOCK * BLOCK\n    S = (N + chunk - 1) // chunk\n\n    part = torch.empty(M * S * 2, device=x.device, dtype=torch.float32)\n    stats = torch.empty(M * 2, device=x.device, dtype=torch.float32)\n\n    _partial_kernel[(M * S,)](x, part, N, chunk, S, BLOCK=BLOCK, num_warps=8)\n    _final_kernel[(M,)](part, stats, S, N, eps, BLOCK=triton.next_power_of_2(S), num_warps=1)\n    _norm_kernel[(M * S,)](x, y, w, b, stats, N, chunk, S, BLOCK=BLOCK, num_warps=8)\n\n    return y.view(orig_shape)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, normalized_shape: tuple):\n        super(ModelNew, self).__init__()\n        self.ln = nn.LayerNorm(normalized_shape=normalized_shape)\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        return _layer_norm_triton(x, self.ln.weight, self.ln.bias, self.ln.eps)\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 32.1512
+        }
+      ]
+    },
+    {
+      "task_id": "L1_42_Max_Pooling_2D",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 3.0694,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _maxpool2d_kernel(\n    x_ptr, out_ptr,\n    N, C, H, W, OH, OW,\n    K: tl.constexpr, S: tl.constexpr, P: tl.constexpr, D: tl.constexpr,\n    total,\n    BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < total\n\n    ow = offs % OW\n    tmp = offs // OW\n    oh = tmp % OH\n    tmp2 = tmp // OH\n    c = tmp2 % C\n    n = tmp2 // C\n\n    acc = tl.full([BLOCK], float('-inf'), tl.float32)\n\n    for kh in tl.static_range(K):\n        ih = oh * S - P + kh * D\n        for kw in tl.static_range(K):\n            iw = ow * S - P + kw * D\n            m = mask & (ih >= 0) & (ih < H) & (iw >= 0) & (iw < W)\n            ptr = x_ptr + (((n * C + c) * H + ih) * W + iw)\n            v = tl.load(ptr, mask=m, other=float('-inf'))\n            acc = tl.maximum(acc, v)\n\n    tl.store(out_ptr + offs, acc, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, kernel_size: int, stride: int, padding: int, dilation: int):\n        super().__init__()\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n        self.dilation = dilation\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        K = self.kernel_size\n        S = self.stride\n        P = self.padding\n        D = self.dilation\n\n        x = x.contiguous()\n        N, C, H, W = x.shape\n        OH = (H + 2 * P - D * (K - 1) - 1) // S + 1\n        OW = (W + 2 * P - D * (K - 1) - 1) // S + 1\n\n        out = torch.empty((N, C, OH, OW), device=x.device, dtype=x.dtype)\n        total = out.numel()\n        if total == 0:\n            return out\n\n        BLOCK = 256\n        grid = (triton.cdiv(total, BLOCK),)\n        _maxpool2d_kernel[grid](\n            x, out,\n            N, C, H, W, OH, OW,\n            K=K, S=S, P=P, D=D,\n            total=total,\n            BLOCK=BLOCK,\n            num_warps=4,\n        )\n        return out\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 3.0694
+        }
+      ]
+    },
+    {
+      "task_id": "L1_47_Sum_reduction_over_a_dimension",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.9543,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.autotune(\n    configs=[\n        triton.Config({'BLOCK_R': br, 'BLOCK_I': bi}, num_warps=w, num_stages=s)\n        for br in [16, 32, 64, 128]\n        for bi in [128, 256, 512, 1024]\n        for w in [4, 8]\n        for s in [2, 3]\n    ],\n    key=['reduce', 'inner'],\n)\n@triton.jit\ndef _sum_dim_kernel(\n    x_ptr, out_ptr,\n    reduce, inner,\n    BLOCK_R: tl.constexpr,\n    BLOCK_I: tl.constexpr,\n):\n    pid_o = tl.program_id(0)\n    pid_i = tl.program_id(1)\n    offs_i = pid_i * BLOCK_I + tl.arange(0, BLOCK_I)\n    mask_i = offs_i < inner\n    acc = tl.zeros((BLOCK_I,), dtype=tl.float32)\n    base = pid_o * reduce * inner\n    for r0 in range(0, reduce, BLOCK_R):\n        offs_r = r0 + tl.arange(0, BLOCK_R)\n        mask_r = offs_r < reduce\n        ptrs = x_ptr + base + offs_r[:, None] * inner + offs_i[None, :]\n        vals = tl.load(ptrs, mask=mask_r[:, None] & mask_i[None, :], other=0.0)\n        acc += tl.sum(vals, axis=0)\n    out_ptrs = out_ptr + pid_o * inner + offs_i\n    tl.store(out_ptrs, acc.to(out_ptr.dtype.element_ty), mask=mask_i)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, dim: int):\n        super().__init__()\n        self.dim = dim\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        x = x.contiguous()\n        dim = self.dim if self.dim >= 0 else self.dim + x.dim()\n        shape = x.shape\n        outer = 1\n        for i in range(dim):\n            outer *= shape[i]\n        reduce = shape[dim]\n        inner = 1\n        for i in range(dim + 1, x.dim()):\n            inner *= shape[i]\n\n        out_shape = list(shape)\n        out_shape[dim] = 1\n        out = torch.empty(out_shape, device=x.device, dtype=x.dtype)\n\n        grid = lambda META: (outer, triton.cdiv(inner, META['BLOCK_I']))\n        _sum_dim_kernel[grid](\n            x, out,\n            reduce, inner,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.7576
+        },
+        {
+          "turn": 2,
+          "speedup": 0.9543
+        }
+      ]
+    },
+    {
+      "task_id": "L1_50_conv_standard_2D__square_input__square_kernel",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.575,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _conv2d_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    N, H, W, OH, OW, K_out, C, KH, KW,\n    stride, pad, M,\n    BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    mask_m = offs_m < M\n    mask_n = offs_n < K_out\n\n    n_idx = offs_m // (OH * OW)\n    rem = offs_m % (OH * OW)\n    oh = rem // OW\n    ow = rem % OW\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n    K_dim = C * KH * KW\n    for k0 in range(0, K_dim, BLOCK_K):\n        offs_k = k0 + tl.arange(0, BLOCK_K)\n        mask_k = offs_k < K_dim\n        c = offs_k // (KH * KW)\n        r = offs_k % (KH * KW)\n        kh = r // KW\n        kw = r % KW\n        ih = oh[:, None] * stride + kh[None, :] - pad\n        iw = ow[:, None] * stride + kw[None, :] - pad\n        valid = (ih >= 0) & (ih < H) & (iw >= 0) & (iw < W) & mask_k[None, :] & mask_m[:, None]\n        x_off = ((n_idx[:, None] * C + c[None, :]) * H + ih) * W + iw\n        x_vals = tl.load(x_ptr + x_off, mask=valid, other=0.0)\n        w_off = ((offs_n[None, :] * C + c[:, None]) * KH + kh[:, None]) * KW + kw[:, None]\n        w_vals = tl.load(w_ptr + w_off, mask=mask_k[:, None] & mask_n[None, :], other=0.0)\n        acc += tl.dot(x_vals, w_vals)\n\n    bias = tl.load(b_ptr + offs_n, mask=mask_n, other=0.0)\n    acc += bias[None, :]\n    out_off = ((n_idx[:, None] * K_out + offs_n[None, :]) * OH + oh[:, None]) * OW + ow[:, None]\n    tl.store(out_ptr + out_off, acc, mask=mask_m[:, None] & mask_n[None, :])\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, num_classes=1000):\n        super(ModelNew, self).__init__()\n        self.conv1 = nn.Conv2d(in_channels=3, out_channels=96, kernel_size=11, stride=4, padding=2)\n\n    def forward(self, x):\n        w = self.conv1.weight\n        b = self.conv1.bias\n        N, C, H, W = x.shape\n        K_out, _, KH, KW = w.shape\n        stride = self.conv1.stride[0]\n        pad = self.conv1.padding[0]\n        OH = (H + 2 * pad - KH) // stride + 1\n        OW = (W + 2 * pad - KW) // stride + 1\n        out = torch.empty((N, K_out, OH, OW), device=x.device, dtype=torch.float32)\n        M = N * OH * OW\n        BLOCK_M, BLOCK_N, BLOCK_K = 64, 32, 32\n        grid = (triton.cdiv(M, BLOCK_M), triton.cdiv(K_out, BLOCK_N))\n        _conv2d_kernel[grid](\n            x, w, b, out,\n            N, H, W, OH, OW, K_out, C, KH, KW,\n            stride, pad, M,\n            BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N, BLOCK_K=BLOCK_K,\n            num_warps=4, num_stages=2,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.575
+        },
+        {
+          "turn": 2,
+          "speedup": 0.4523
+        }
+      ]
+    },
+    {
+      "task_id": "L1_53_Min_reduction_over_a_dimension",
+      "level": 1,
+      "uses_tensor_cores": false,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.0225,
+      "best_turn": 3,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _min_dim1_kernel(\n    x_ptr, out_ptr,\n    D, N,\n    stride_b, stride_d,\n    BLOCK_D: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n):\n    pid_b = tl.program_id(0)\n    pid_n = tl.program_id(1)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    mask_n = offs_n < N\n    acc = tl.full([BLOCK_N], float('inf'), tl.float32)\n    base = x_ptr + pid_b * stride_b\n    for d0 in range(0, D, BLOCK_D):\n        offs_d = d0 + tl.arange(0, BLOCK_D)\n        mask_d = offs_d < D\n        ptrs = base + offs_d[:, None] * stride_d + offs_n[None, :]\n        vals = tl.load(ptrs, mask=mask_d[:, None] & mask_n[None, :], other=float('inf'))\n        acc = tl.minimum(acc, tl.min(vals.to(tl.float32), axis=0))\n    tl.store(out_ptr + pid_b * N + offs_n, acc.to(out_ptr.dtype.element_ty), mask=mask_n)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, dim: int):\n        super().__init__()\n        self.dim = dim\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        if x.is_cuda and self.dim == 1 and x.dim() == 3:\n            x = x.contiguous()\n            B, D, N = x.shape\n            out = torch.empty((B, N), device=x.device, dtype=x.dtype)\n            BLOCK_N = 256\n            BLOCK_D = 32\n            grid = (B, triton.cdiv(N, BLOCK_N))\n            _min_dim1_kernel[grid](\n                x, out,\n                D, N,\n                x.stride(0), x.stride(1),\n                BLOCK_D=BLOCK_D,\n                BLOCK_N=BLOCK_N,\n                num_warps=8,\n                num_stages=4,\n            )\n            return out\n        return torch.min(x, dim=self.dim)[0]\n",
+      "turns_used": 3,
+      "rolled_back": false,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.9816
+        },
+        {
+          "turn": 2,
+          "speedup": 0.8911
+        },
+        {
+          "turn": 3,
+          "speedup": 1.0225
+        }
+      ]
+    },
+    {
+      "task_id": "L1_68_conv_transposed_3D__square_input__asymmetric_kernel",
+      "level": 1,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.4153,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _conv_transpose3d_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    IC, OC, D, W, H,\n    KD, KW, KH,\n    D_out, W_out, H_out, S_out,\n    HAS_BIAS: tl.constexpr,\n    BLOCK_S: tl.constexpr,\n    BLOCK_OC: tl.constexpr,\n    BLOCK_IC: tl.constexpr,\n):\n    pid_s = tl.program_id(0)\n    pid_n = tl.program_id(1)\n    pid_oc = tl.program_id(2)\n\n    offs_s = pid_s * BLOCK_S + tl.arange(0, BLOCK_S)\n    mask_s = offs_s < S_out\n    d = offs_s // (W_out * H_out)\n    rem = offs_s % (W_out * H_out)\n    w = rem // H_out\n    h = rem % H_out\n\n    offs_oc = pid_oc * BLOCK_OC + tl.arange(0, BLOCK_OC)\n    mask_oc = offs_oc < OC\n\n    acc = tl.zeros((BLOCK_S, BLOCK_OC), dtype=tl.float32)\n    DHW = D * W * H\n    KHW = KD * KW * KH\n\n    for kd in range(KD):\n        for kw in range(KW):\n            for kh in range(KH):\n                id = d - kd\n                iw = w - kw\n                ih = h - kh\n                valid = mask_s & (id >= 0) & (id < D) & (iw >= 0) & (iw < W) & (ih >= 0) & (ih < H)\n                in_sp = (id * W + iw) * H + ih\n                k_off = (kd * KW + kw) * KH + kh\n                for ic0 in range(0, IC, BLOCK_IC):\n                    offs_ic = ic0 + tl.arange(0, BLOCK_IC)\n                    mask_ic = offs_ic < IC\n                    x_ptrs = x_ptr + pid_n * IC * DHW + offs_ic[None, :] * DHW + in_sp[:, None]\n                    x_tile = tl.load(x_ptrs, mask=valid[:, None] & mask_ic[None, :], other=0.0)\n                    w_ptrs = w_ptr + offs_ic[:, None] * (OC * KHW) + offs_oc[None, :] * KHW + k_off\n                    w_tile = tl.load(w_ptrs, mask=mask_ic[:, None] & mask_oc[None, :], other=0.0)\n                    acc += tl.dot(x_tile, w_tile, allow_tf32=True)\n\n    if HAS_BIAS:\n        bias = tl.load(b_ptr + offs_oc, mask=mask_oc, other=0.0)\n        acc += bias[None, :]\n\n    out_ptrs = out_ptr + pid_n * OC * S_out + offs_oc[None, :] * S_out + offs_s[:, None]\n    tl.store(out_ptrs, acc, mask=mask_s[:, None] & mask_oc[None, :])\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels: int, out_channels: int, kernel_size: tuple,\n                 stride: tuple = (1, 1, 1), padding: tuple = (0, 0, 0),\n                 output_padding: tuple = (0, 0, 0), groups: int = 1, bias: bool = False):\n        super().__init__()\n        self.conv_transpose3d = nn.ConvTranspose3d(\n            in_channels, out_channels, kernel_size, stride=stride, padding=padding,\n            output_padding=output_padding, groups=groups, bias=bias)\n        self.stride = stride\n        self.padding = padding\n        self.output_padding = output_padding\n        self.groups = groups\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        if (self.stride != (1, 1, 1) or self.padding != (0, 0, 0)\n                or self.output_padding != (0, 0, 0) or self.groups != 1):\n            return self.conv_transpose3d(x)\n\n        x = x.contiguous()\n        weight = self.conv_transpose3d.weight.contiguous()\n        bias = self.conv_transpose3d.bias\n\n        N, IC, D, W, H = x.shape\n        OC = weight.shape[1]\n        KD, KW, KH = weight.shape[2], weight.shape[3], weight.shape[4]\n        D_out = D + KD - 1\n        W_out = W + KW - 1\n        H_out = H + KH - 1\n        S_out = D_out * W_out * H_out\n\n        out = torch.empty((N, OC, D_out, W_out, H_out), device=x.device, dtype=x.dtype)\n\n        BLOCK_S = 128\n        BLOCK_OC = 64\n        BLOCK_IC = 32\n        grid = (triton.cdiv(S_out, BLOCK_S), N, triton.cdiv(OC, BLOCK_OC))\n        _conv_transpose3d_kernel[grid](\n            x, weight, bias if bias is not None else x, out,\n            IC, OC, D, W, H,\n            KD, KW, KH,\n            D_out, W_out, H_out, S_out,\n            HAS_BIAS=bias is not None,\n            BLOCK_S=BLOCK_S, BLOCK_OC=BLOCK_OC, BLOCK_IC=BLOCK_IC,\n            num_warps=8,\n            num_stages=2,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.3067
+        },
+        {
+          "turn": 2,
+          "speedup": 0.4153
+        },
+        {
+          "turn": 3,
+          "speedup": 0.3901
+        }
+      ]
+    },
+    {
+      "task_id": "L2_1_Conv2D_ReLU_BiasAdd",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.2229,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _relu_bias_kernel(\n    x_ptr, b_ptr, out_ptr,\n    total, HW, K,\n    BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < total\n    x = tl.load(x_ptr + offs, mask=mask)\n    ch = (offs // HW) % K\n    b = tl.load(b_ptr + ch, mask=mask)\n    y = tl.maximum(x, 0.0) + b\n    tl.store(out_ptr + offs, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, bias_shape):\n        super(ModelNew, self).__init__()\n        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size)\n        self.bias = nn.Parameter(torch.randn(bias_shape))\n\n    def forward(self, x):\n        x = self.conv(x)\n        x = x.contiguous()\n        N, K, H, W = x.shape\n        out = torch.empty_like(x)\n        total = x.numel()\n        HW = H * W\n        BLOCK = 1024\n        grid = (triton.cdiv(total, BLOCK),)\n        _relu_bias_kernel[grid](\n            x, self.bias, out,\n            total, HW, K,\n            BLOCK=BLOCK,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.2229
+        },
+        {
+          "turn": 3,
+          "speedup": 0.5591
+        }
+      ]
+    },
+    {
+      "task_id": "L2_6_Conv3d_Softmax_MaxPool_MaxPool",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.4326,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _conv_softmax_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    N, D, H, W, D1, H1, W1,\n    C_IN: tl.constexpr, C_OUT: tl.constexpr, K: tl.constexpr,\n    BLOCK_W: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    h = pid % H1\n    t = pid // H1\n    d = t % D1\n    n = t // D1\n\n    w_off = tl.arange(0, BLOCK_W)\n    mask_w = w_off < W1\n\n    acc = tl.zeros((C_OUT, BLOCK_W), dtype=tl.float32)\n    for ic in tl.static_range(C_IN):\n        for kd in tl.static_range(K):\n            for kh in tl.static_range(K):\n                for kw in tl.static_range(K):\n                    x_idx = (((n * C_IN + ic) * D + (d + kd)) * H + (h + kh)) * W + (w_off + kw)\n                    xv = tl.load(x_ptr + x_idx, mask=mask_w, other=0.0)\n                    wv = tl.load(w_ptr + ((tl.arange(0, C_OUT) * C_IN + ic) * K * K * K + (kd * K + kh) * K + kw))\n                    acc += wv[:, None] * xv[None, :]\n\n    bias = tl.load(b_ptr + tl.arange(0, C_OUT))\n    acc += bias[:, None]\n\n    m = tl.max(acc, axis=0)\n    e = tl.exp(acc - m[None, :])\n    s = tl.sum(e, axis=0)\n    out = e / s[None, :]\n\n    out_idx = ((n * C_OUT + tl.arange(0, C_OUT))[:, None] * D1 * H1 * W1) + ((d * H1 + h) * W1) + w_off[None, :]\n    tl.store(out_ptr + out_idx, out, mask=mask_w[None, :])\n\n\n@triton.jit\ndef _pool_max_kernel(\n    s_ptr, out_ptr,\n    N, C_OUT, D1, H1, W1, D2, H2, W2,\n    P2: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    w2 = pid % W2\n    t = pid // W2\n    h2 = t % H2\n    t = t // H2\n    d2 = t % D2\n    t = t // D2\n    c = t % C_OUT\n    n = t // C_OUT\n\n    best = -float('inf')\n    for a in tl.static_range(P2):\n        for b in tl.static_range(P2):\n            for cc in tl.static_range(P2):\n                idx = (((n * C_OUT + c) * D1 + (P2 * d2 + a)) * H1 + (P2 * h2 + b)) * W1 + (P2 * w2 + cc)\n                v = tl.load(s_ptr + idx)\n                best = tl.maximum(best, v)\n\n    out_idx = (((n * C_OUT + c) * D2 + d2) * H2 + h2) * W2 + w2\n    tl.store(out_ptr + out_idx, best)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, pool_kernel_size):\n        super(ModelNew, self).__init__()\n        self.conv = nn.Conv3d(in_channels, out_channels, kernel_size)\n        self.pool1 = nn.MaxPool3d(pool_kernel_size)\n        self.pool2 = nn.MaxPool3d(pool_kernel_size)\n\n    def forward(self, x):\n        x = x.contiguous()\n        N, C_IN, D, H, W = x.shape\n        C_OUT = self.conv.weight.shape[0]\n        K = self.conv.weight.shape[2]\n        p = self.pool1.kernel_size\n        if isinstance(p, (tuple, list)):\n            p = p[0]\n\n        D1, H1, W1 = D - K + 1, H - K + 1, W - K + 1\n        D2 = (D1 // p) // p\n        H2 = (H1 // p) // p\n        W2 = (W1 // p) // p\n\n        S = torch.empty((N, C_OUT, D1, H1, W1), device=x.device, dtype=torch.float32)\n        BLOCK_W = triton.next_power_of_2(W1)\n        grid = (N * D1 * H1,)\n        _conv_softmax_kernel[grid](\n            x, self.conv.weight, self.conv.bias, S,\n            N, D, H, W, D1, H1, W1,\n            C_IN=C_IN, C_OUT=C_OUT, K=K,\n            BLOCK_W=BLOCK_W,\n            num_warps=4,\n        )\n\n        out = torch.empty((N, C_OUT, D2, H2, W2), device=x.device, dtype=torch.float32)\n        grid2 = (N * C_OUT * D2 * H2 * W2,)\n        _pool_max_kernel[grid2](\n            S, out,\n            N, C_OUT, D1, H1, W1, D2, H2, W2,\n            P2=p * p,\n            num_warps=1,\n        )\n        return out\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.4326
+        }
+      ]
+    },
+    {
+      "task_id": "L2_12_Gemm_Multiply_LeakyReLU",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.8923,
+      "best_turn": 3,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.autotune(\n    configs=[\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 128, 'BLOCK_K': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 256, 'BLOCK_K': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 256, 'BLOCK_N': 128, 'BLOCK_K': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 128, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 256, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 64, 'BLOCK_N': 256, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 64, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=4, num_stages=4),\n        triton.Config({'BLOCK_M': 256, 'BLOCK_N': 64, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 128, 'BLOCK_K': 128, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 256, 'BLOCK_K': 128, 'GROUP_M': 8}, num_warps=8, num_stages=2),\n        triton.Config({'BLOCK_M': 64, 'BLOCK_N': 128, 'BLOCK_K': 128, 'GROUP_M': 8}, num_warps=4, num_stages=4),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 128, 'BLOCK_K': 64, 'GROUP_M': 4}, num_warps=8, num_stages=5),\n    ],\n    key=['M', 'N', 'K'],\n)\n@triton.jit\ndef _fused_gemm_leaky_kernel(\n    X, W, B, Out,\n    M, N, K,\n    multiplier, negative_slope,\n    stride_xm, stride_xk,\n    stride_wn, stride_wk,\n    stride_om, stride_on,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n    GROUP_M: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    num_pid_m = tl.cdiv(M, BLOCK_M)\n    num_pid_n = tl.cdiv(N, BLOCK_N)\n    num_pid_in_group = GROUP_M * num_pid_n\n    group_id = pid // num_pid_in_group\n    first_pid_m = group_id * GROUP_M\n    group_size_m = min(num_pid_m - first_pid_m, GROUP_M)\n    pid_m = first_pid_m + ((pid % num_pid_in_group) % group_size_m)\n    pid_n = (pid % num_pid_in_group) // group_size_m\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    offs_k = tl.arange(0, BLOCK_K)\n\n    m_mask = offs_m < M\n    n_mask = offs_n < N\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n\n    for k in range(0, K, BLOCK_K):\n        k_mask = (k + offs_k) < K\n        x = tl.load(\n            X + offs_m[:, None] * stride_xm + (k + offs_k)[None, :] * stride_xk,\n            mask=m_mask[:, None] & k_mask[None, :],\n            other=0.0,\n        )\n        w = tl.load(\n            W + offs_n[:, None] * stride_wn + (k + offs_k)[None, :] * stride_wk,\n            mask=n_mask[:, None] & k_mask[None, :],\n            other=0.0,\n        )\n        acc = tl.dot(x, tl.trans(w), acc, input_precision=\"tf32\")\n\n    bias = tl.load(B + offs_n, mask=n_mask, other=0.0)\n    acc = acc + bias[None, :]\n    acc = acc * multiplier\n    acc = tl.where(acc >= 0.0, acc, acc * negative_slope)\n\n    out_ptrs = Out + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on\n    tl.store(out_ptrs, acc, mask=m_mask[:, None] & n_mask[None, :])\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_features, out_features, multiplier, negative_slope):\n        super().__init__()\n        self.gemm = nn.Linear(in_features, out_features)\n        self.multiplier = multiplier\n        self.negative_slope = negative_slope\n        self.leaky_relu = nn.LeakyReLU(negative_slope)\n\n    def forward(self, x):\n        weight = self.gemm.weight\n        bias = self.gemm.bias\n        x = x.contiguous()\n        weight = weight.contiguous()\n        bias = bias.contiguous()\n\n        M, K = x.shape\n        N = weight.shape[0]\n\n        out = torch.empty((M, N), device=x.device, dtype=torch.float32)\n\n        grid = lambda META: (\n            triton.cdiv(M, META['BLOCK_M']) * triton.cdiv(N, META['BLOCK_N']),\n        )\n\n        _fused_gemm_leaky_kernel[grid](\n            x, weight, bias, out,\n            M, N, K,\n            float(self.multiplier), float(self.negative_slope),\n            x.stride(0), x.stride(1),\n            weight.stride(0), weight.stride(1),\n            out.stride(0), out.stride(1),\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": false,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.7644
+        },
+        {
+          "turn": 2,
+          "speedup": 0.8811
+        },
+        {
+          "turn": 3,
+          "speedup": 0.8923
+        }
+      ]
+    },
+    {
+      "task_id": "L2_18_Matmul_Sum_Max_AvgPool_LogSumExp_LogSumExp",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.1155,
+      "best_turn": 2,
+      "solved_turn": 2,
+      "best_verdict": "verified_speedup",
+      "best_backend": "pytorch_fallback",
+      "best_code": "import torch\nimport torch.nn as nn\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_features, out_features):\n        super(ModelNew, self).__init__()\n        self.linear = nn.Linear(in_features, out_features)\n\n    def forward(self, x):\n        y = self.linear(x)  # (B, N), same TF32 matmul as reference\n        # sum -> max -> mean -> logsumexp -> logsumexp over a size-1 dim are all identity\n        out = y.sum(dim=1, keepdim=True)\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 2,
+          "speedup": 1.1155
+        }
+      ]
+    },
+    {
+      "task_id": "L2_23_Conv3d_GroupNorm_Mean",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.3089,
+      "best_turn": 2,
+      "solved_turn": 2,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _stats_kernel(\n    x_ptr, ch_sum_ptr, grp_mean_ptr, grp_var_ptr,\n    C, S,\n    G: tl.constexpr, Cg: tl.constexpr, BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    n = pid // G\n    g = pid % G\n    base = n * C * S\n    s = 0.0\n    sq = 0.0\n    for c in tl.static_range(Cg):\n        ch = g * Cg + c\n        offs = tl.arange(0, BLOCK)\n        acc = 0.0\n        acc2 = 0.0\n        for start in range(0, S, BLOCK):\n            idx = start + offs\n            mask = idx < S\n            vals = tl.load(x_ptr + base + ch * S + idx, mask=mask, other=0.0)\n            acc += tl.sum(vals)\n            acc2 += tl.sum(vals * vals)\n        tl.store(ch_sum_ptr + n * C + ch, acc)\n        s += acc\n        sq += acc2\n    total = Cg * S\n    mean = s / total\n    var = sq / total - mean * mean\n    tl.store(grp_mean_ptr + n * G + g, mean)\n    tl.store(grp_var_ptr + n * G + g, var)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, num_groups):\n        super(ModelNew, self).__init__()\n        self.conv = nn.Conv3d(in_channels, out_channels, kernel_size)\n        self.group_norm = nn.GroupNorm(num_groups, out_channels)\n\n    def forward(self, x):\n        conv = F.conv3d(x, self.conv.weight, self.conv.bias)\n        N, C, D, H, W = conv.shape\n        S = D * H * W\n        G = self.group_norm.num_groups\n        Cg = C // G\n        ch_sum = torch.empty(N, C, device=x.device, dtype=torch.float32)\n        grp_mean = torch.empty(N, G, device=x.device, dtype=torch.float32)\n        grp_var = torch.empty(N, G, device=x.device, dtype=torch.float32)\n        _stats_kernel[(N * G,)](\n            conv, ch_sum, grp_mean, grp_var,\n            C, S, G=G, Cg=Cg, BLOCK=1024,\n        )\n        eps = self.group_norm.eps\n        std = torch.sqrt(grp_var.clamp_min(0.0) + eps)\n        cs = ch_sum.view(N, G, Cg)\n        gamma = self.group_norm.weight.view(G, Cg)\n        beta = self.group_norm.bias.view(G, Cg)\n        term = ((cs - S * grp_mean.unsqueeze(-1)) * gamma.unsqueeze(0) / std.unsqueeze(-1)).sum(-1)\n        term = term + beta.sum(-1).unsqueeze(0) * S\n        out = term.sum(-1) / (C * S)\n        return out\n",
+      "turns_used": 2,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 2,
+          "speedup": 1.3089
+        }
+      ]
+    },
+    {
+      "task_id": "L2_29_Matmul_Mish_Mish",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.7521,
+      "best_turn": 3,
+      "solved_turn": 2,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.autotune(\n    configs=[\n        triton.Config({'BM': 128, 'BN': 128, 'BK': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 128, 'BN': 128, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 128, 'BN': 256, 'BK': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 256, 'BN': 128, 'BK': 32, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BM': 128, 'BN': 64, 'BK': 64, 'GROUP_M': 8}, num_warps=4, num_stages=4),\n        triton.Config({'BM': 64, 'BN': 128, 'BK': 64, 'GROUP_M': 8}, num_warps=4, num_stages=4),\n        triton.Config({'BM': 128, 'BN': 128, 'BK': 64, 'GROUP_M': 4}, num_warps=8, num_stages=4),\n        triton.Config({'BM': 256, 'BN': 64, 'BK': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n    ],\n    key=['M', 'N', 'K'],\n)\n@triton.jit\ndef _matmul_mish_mish_kernel(\n    X, W, Bias, Y,\n    M, N, K,\n    stride_xm, stride_xk,\n    stride_wn, stride_wk,\n    stride_ym, stride_yn,\n    BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, GROUP_M: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    num_pid_m = tl.cdiv(M, BM)\n    num_pid_n = tl.cdiv(N, BN)\n    num_pid_in_group = GROUP_M * num_pid_n\n    group_id = pid // num_pid_in_group\n    first_pid_m = group_id * GROUP_M\n    group_size_m = min(num_pid_m - first_pid_m, GROUP_M)\n    pid_m = first_pid_m + ((pid % num_pid_in_group) % group_size_m)\n    pid_n = (pid % num_pid_in_group) // group_size_m\n\n    offs_m = pid_m * BM + tl.arange(0, BM)\n    offs_n = pid_n * BN + tl.arange(0, BN)\n    offs_k = tl.arange(0, BK)\n\n    acc = tl.zeros((BM, BN), dtype=tl.float32)\n    for k in range(0, K, BK):\n        a = tl.load(\n            X + offs_m[:, None] * stride_xm + (k + offs_k)[None, :] * stride_xk,\n            mask=offs_m[:, None] < M, other=0.0,\n        )\n        b = tl.load(\n            W + offs_n[None, :] * stride_wn + (k + offs_k)[:, None] * stride_wk,\n            mask=offs_n[None, :] < N, other=0.0,\n        )\n        acc = tl.dot(a, b, acc, input_precision=\"tf32\")\n\n    bias = tl.load(Bias + offs_n, mask=offs_n < N, other=0.0)\n    acc = acc + bias[None, :]\n\n    sp = tl.maximum(acc, 0.0) + tl.log(1.0 + tl.exp(-tl.abs(acc)))\n    acc = acc * (2.0 * tl.sigmoid(2.0 * sp) - 1.0)\n    sp = tl.maximum(acc, 0.0) + tl.log(1.0 + tl.exp(-tl.abs(acc)))\n    acc = acc * (2.0 * tl.sigmoid(2.0 * sp) - 1.0)\n\n    mask = (offs_m[:, None] < M) & (offs_n[None, :] < N)\n    tl.store(\n        Y + offs_m[:, None] * stride_ym + offs_n[None, :] * stride_yn,\n        acc, mask=mask,\n    )\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_features, out_features):\n        super(ModelNew, self).__init__()\n        self.linear = nn.Linear(in_features, out_features)\n\n    def forward(self, x):\n        x = x.contiguous()\n        w = self.linear.weight.contiguous()\n        b = self.linear.bias.contiguous()\n        M, K = x.shape\n        N = w.shape[0]\n        y = torch.empty((M, N), device=x.device, dtype=torch.float32)\n\n        grid = lambda META: (triton.cdiv(M, META['BM']) * triton.cdiv(N, META['BN']),)\n        _matmul_mish_mish_kernel[grid](\n            x, w, b, y,\n            M, N, K,\n            x.stride(0), x.stride(1),\n            w.stride(0), w.stride(1),\n            y.stride(0), y.stride(1),\n        )\n        return y\n",
+      "turns_used": 3,
+      "rolled_back": false,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 2,
+          "speedup": 0.7441
+        },
+        {
+          "turn": 3,
+          "speedup": 0.7521
+        }
+      ]
+    },
+    {
+      "task_id": "L2_34_ConvTranspose3d_LayerNorm_GELU_Scaling",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.9979,
+      "best_turn": 2,
+      "solved_turn": 2,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _fused_ln_gelu_scale_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    total_rows, W, eps, scale,\n    W_POW2: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = tl.arange(0, W_POW2)\n    mask = offs < W\n    ptrs = x_ptr + pid * W + offs\n    x = tl.load(ptrs, mask=mask, other=0.0)\n    mean = tl.sum(x, axis=0) / W\n    diff = x - mean\n    var = tl.sum(diff * diff, axis=0) / W\n    rstd = 1.0 / tl.sqrt(var + eps)\n    w = tl.load(w_ptr + offs, mask=mask, other=0.0)\n    bias = tl.load(b_ptr + offs, mask=mask, other=0.0)\n    y = diff * rstd * w + bias\n    y = 0.5 * y * (1.0 + tl.math.erf(y * 0.7071067811865476))\n    y = y * scale\n    tl.store(out_ptr + pid * W + offs, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, bias=True, eps=1e-5, scaling_factor=1.0):\n        super(ModelNew, self).__init__()\n        self.conv_transpose = nn.ConvTranspose3d(in_channels, out_channels, kernel_size, stride=stride, padding=padding, bias=bias)\n        self.layer_norm = nn.LayerNorm(out_channels, eps=eps)\n        self.scaling_factor = scaling_factor\n\n    def forward(self, x):\n        y = self.conv_transpose(x)\n        B, C, D, H, W = y.shape\n        total_rows = B * C * D * H\n        out = torch.empty_like(y)\n        W_POW2 = triton.next_power_of_2(W)\n        grid = (total_rows,)\n        _fused_ln_gelu_scale_kernel[grid](\n            y, self.layer_norm.weight, self.layer_norm.bias, out,\n            total_rows, W, self.layer_norm.eps, float(self.scaling_factor),\n            W_POW2=W_POW2,\n            num_warps=2,\n        )\n        return out\n",
+      "turns_used": 2,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 2,
+          "speedup": 1.9979
+        }
+      ]
+    },
+    {
+      "task_id": "L2_41_Gemm_BatchNorm_GELU_ReLU",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.1248,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\nfrom triton.language.extra import libdevice as tld\n\n\n@triton.jit\ndef _bn_gelu_relu_kernel(\n    Y, Scale, Shift, Out,\n    M, N,\n    stride_ym, stride_yn,\n    stride_om, stride_on,\n    BM: tl.constexpr, BN: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n    offs_m = pid_m * BM + tl.arange(0, BM)\n    offs_n = pid_n * BN + tl.arange(0, BN)\n    mask = (offs_m[:, None] < M) & (offs_n[None, :] < N)\n\n    y = tl.load(Y + offs_m[:, None] * stride_ym + offs_n[None, :] * stride_yn,\n                mask=mask, other=0.0)\n    s = tl.load(Scale + offs_n, mask=offs_n < N, other=0.0)\n    sh = tl.load(Shift + offs_n, mask=offs_n < N, other=0.0)\n\n    z = y * s[None, :] + sh[None, :]\n    g = 0.5 * z * (1.0 + tld.erf(z * 0.7071067811865476))\n    out = tl.maximum(g, 0.0)\n\n    tl.store(Out + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on,\n             out, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_features, out_features):\n        super(ModelNew, self).__init__()\n        self.gemm = nn.Linear(in_features, out_features)\n        self.batch_norm = nn.BatchNorm1d(out_features)\n\n    def forward(self, x):\n        if self.training:\n            x = self.gemm(x)\n            x = self.batch_norm(x)\n            x = torch.nn.functional.gelu(x)\n            x = torch.relu(x)\n            return x\n\n        torch.backends.cuda.matmul.allow_tf32 = True\n\n        x = x.contiguous()\n        w = self.gemm.weight\n        b = self.gemm.bias\n        bn = self.batch_norm\n\n        scale = bn.weight / torch.sqrt(bn.running_var + bn.eps)\n        shift = bn.bias - bn.running_mean * scale\n\n        y = torch.nn.functional.linear(x, w, b)\n\n        M, N = y.shape\n        out = torch.empty((M, N), device=y.device, dtype=y.dtype)\n\n        BM, BN = 64, 128\n        grid = (triton.cdiv(M, BM), triton.cdiv(N, BN))\n        _bn_gelu_relu_kernel[grid](\n            y, scale, shift, out,\n            M, N,\n            y.stride(0), y.stride(1),\n            out.stride(0), out.stride(1),\n            BM=BM, BN=BN,\n            num_warps=8,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.7138
+        },
+        {
+          "turn": 2,
+          "speedup": 1.1248
+        },
+        {
+          "turn": 3,
+          "speedup": 0.7778
+        }
+      ]
+    },
+    {
+      "task_id": "L2_47_Conv3d_Mish_Tanh",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.2061,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _bias_mish_tanh_kernel(y_ptr, bias_ptr, out_ptr, n, C, spatial, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n\n    y = tl.load(y_ptr + offs, mask=mask, other=0.0)\n    c = (offs // spatial) % C\n    b = tl.load(bias_ptr + c, mask=mask, other=0.0)\n    x = y + b\n    sp = tl.maximum(x, 0.0) + tl.log(1.0 + tl.exp(-tl.abs(x)))\n    m = x * (2.0 * tl.sigmoid(2.0 * sp) - 1.0)\n    out = 2.0 * tl.sigmoid(2.0 * m) - 1.0\n    tl.store(out_ptr + offs, out, mask=mask)\n\n\ndef _fused_bias_mish_tanh(y, bias):\n    out = torch.empty_like(y)\n    n = y.numel()\n    if n == 0:\n        return out\n    C = y.shape[1]\n    spatial = y.numel() // (y.shape[0] * C)\n    BLOCK = 1024\n    grid = (triton.cdiv(n, BLOCK),)\n    _bias_mish_tanh_kernel[grid](y, bias, out, n, C, spatial, BLOCK=BLOCK, num_warps=4)\n    return out\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride=1, padding=0):\n        super(ModelNew, self).__init__()\n        self.conv = nn.Conv3d(in_channels, out_channels, kernel_size, stride=stride, padding=padding)\n\n    def forward(self, x):\n        y = torch.nn.functional.conv3d(\n            x, self.conv.weight, None,\n            stride=self.conv.stride, padding=self.conv.padding,\n            dilation=self.conv.dilation, groups=self.conv.groups\n        )\n        return _fused_bias_mish_tanh(y, self.conv.bias)\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.0925
+        },
+        {
+          "turn": 2,
+          "speedup": 1.2061
+        },
+        {
+          "turn": 3,
+          "speedup": 1.1092
+        }
+      ]
+    },
+    {
+      "task_id": "L2_53_Gemm_Scaling_Hardtanh_GELU",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.7507,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _fused_gemm_scale_hardtanh_gelu_kernel(\n    X, W, Bias, Y,\n    M, N, K,\n    scale, hmin, hmax,\n    stride_xm, stride_xk,\n    stride_wn, stride_wk,\n    stride_ym, stride_yn,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    offs_k = tl.arange(0, BLOCK_K)\n\n    x_ptrs = X + offs_m[:, None] * stride_xm + offs_k[None, :] * stride_xk\n    w_ptrs = W + offs_n[:, None] * stride_wn + offs_k[None, :] * stride_wk\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n    for k in range(0, K, BLOCK_K):\n        x = tl.load(x_ptrs, mask=offs_m[:, None] < M, other=0.0)\n        w = tl.load(w_ptrs, mask=offs_n[:, None] < N, other=0.0)\n        acc = tl.dot(x, tl.trans(w), acc, input_precision=\"tf32\")\n        x_ptrs += BLOCK_K * stride_xk\n        w_ptrs += BLOCK_K * stride_wk\n\n    bias = tl.load(Bias + offs_n, mask=offs_n < N, other=0.0)\n    acc = acc + bias[None, :]\n    acc = acc * scale\n    acc = tl.maximum(tl.minimum(acc, hmax), hmin)\n    gelu = 0.5 * acc * (1.0 + tl.math.erf(acc * 0.7071067811865476))\n\n    y_ptrs = Y + offs_m[:, None] * stride_ym + offs_n[None, :] * stride_yn\n    mask = (offs_m[:, None] < M) & (offs_n[None, :] < N)\n    tl.store(y_ptrs, gelu, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_features, out_features, scaling_factor, hardtanh_min, hardtanh_max):\n        super(ModelNew, self).__init__()\n        self.gemm = nn.Linear(in_features, out_features)\n        self.scaling_factor = scaling_factor\n        self.hardtanh_min = hardtanh_min\n        self.hardtanh_max = hardtanh_max\n\n    def forward(self, x):\n        weight = self.gemm.weight\n        bias = self.gemm.bias\n        M, K = x.shape\n        N = weight.shape[0]\n\n        if x.dtype != torch.float32 or not x.is_cuda:\n            y = self.gemm(x)\n            y = y * self.scaling_factor\n            y = torch.clamp(y, self.hardtanh_min, self.hardtanh_max)\n            y = torch.nn.functional.gelu(y)\n            return y\n\n        x = x.contiguous()\n        weight = weight.contiguous()\n        bias = bias.contiguous()\n\n        out = torch.empty((M, N), device=x.device, dtype=torch.float32)\n\n        BLOCK_M = 128\n        BLOCK_N = 128\n        BLOCK_K = 64\n        grid = (triton.cdiv(M, BLOCK_M), triton.cdiv(N, BLOCK_N))\n\n        _fused_gemm_scale_hardtanh_gelu_kernel[grid](\n            x, weight, bias, out,\n            M, N, K,\n            float(self.scaling_factor),\n            float(self.hardtanh_min),\n            float(self.hardtanh_max),\n            x.stride(0), x.stride(1),\n            weight.stride(0), weight.stride(1),\n            out.stride(0), out.stride(1),\n            BLOCK_M=BLOCK_M,\n            BLOCK_N=BLOCK_N,\n            BLOCK_K=BLOCK_K,\n            num_warps=8,\n            num_stages=3,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.726
+        },
+        {
+          "turn": 2,
+          "speedup": 0.7507
+        }
+      ]
+    },
+    {
+      "task_id": "L2_58_ConvTranspose3d_LogSumExp_HardSwish_Subtract_Clamp",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 2.5389,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _fused_convt3d_lse_kernel(\n    x_ptr, w_ptr, conv_bias_ptr, bias_ptr, out_ptr,\n    B, D_in, H_in, W_in,\n    D_out, H_out, W_out,\n    stride, padding,\n    IC: tl.constexpr, OC: tl.constexpr, K: tl.constexpr,\n    BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    total = B * D_out * H_out * W_out\n    mask = offs < total\n\n    b = offs // (D_out * H_out * W_out)\n    rem = offs % (D_out * H_out * W_out)\n    d = rem // (H_out * W_out)\n    rem2 = rem % (H_out * W_out)\n    h = rem2 // W_out\n    w = rem2 % W_out\n\n    acc = tl.zeros((BLOCK, OC), dtype=tl.float32)\n\n    for kd in tl.static_range(K):\n        num_d = d + padding - kd\n        id = tl.where(num_d >= 0, num_d // stride, 0)\n        valid_d = (num_d >= 0) & (num_d % stride == 0) & (id < D_in)\n        for kh in tl.static_range(K):\n            num_h = h + padding - kh\n            ih = tl.where(num_h >= 0, num_h // stride, 0)\n            valid_h = (num_h >= 0) & (num_h % stride == 0) & (ih < H_in)\n            for kw in tl.static_range(K):\n                num_w = w + padding - kw\n                iw = tl.where(num_w >= 0, num_w // stride, 0)\n                valid_w = (num_w >= 0) & (num_w % stride == 0) & (iw < W_in)\n                valid = valid_d & valid_h & valid_w & mask\n\n                for ic in tl.static_range(IC):\n                    x_off = ((b * IC + ic) * D_in + id) * H_in * W_in + ih * W_in + iw\n                    xv = tl.load(x_ptr + x_off, mask=valid, other=0.0)\n                    oc = tl.arange(0, OC)\n                    w_vec = tl.load(\n                        w_ptr + ic * (OC * K * K * K) + oc * (K * K * K)\n                        + kd * (K * K) + kh * K + kw\n                    )\n                    acc += xv[:, None] * w_vec[None, :]\n\n    conv_bias = tl.load(conv_bias_ptr + tl.arange(0, OC))\n    acc += conv_bias[None, :]\n\n    m = tl.max(acc, axis=1)\n    e = tl.exp(acc - m[:, None])\n    s = tl.sum(e, axis=1)\n    lse = m + tl.log(s)\n\n    y = lse * (1.0 / (1.0 + tl.exp(-(lse + 3.0)))) / 6.0\n    bias_scalar = tl.load(bias_ptr)\n    y = y - bias_scalar\n    y = tl.minimum(tl.maximum(y, -1.0), 1.0)\n\n    tl.store(out_ptr + offs, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, bias_shape):\n        super(ModelNew, self).__init__()\n        self.conv_transpose = nn.ConvTranspose3d(in_channels, out_channels, kernel_size, stride=stride, padding=padding)\n        self.bias = nn.Parameter(torch.randn(1, 1, 1, 1))\n        self.stride = stride\n        self.padding = padding\n        self.kernel_size = kernel_size\n\n    def forward(self, x):\n        B, IC, D_in, H_in, W_in = x.shape\n        OC = self.conv_transpose.out_channels\n        K = self.kernel_size\n        stride = self.stride\n        padding = self.padding\n        D_out = (D_in - 1) * stride - 2 * padding + K\n        H_out = (H_in - 1) * stride - 2 * padding + K\n        W_out = (W_in - 1) * stride - 2 * padding + K\n\n        out = torch.empty((B, 1, D_out, H_out, W_out), device=x.device, dtype=torch.float32)\n        total = B * D_out * H_out * W_out\n        BLOCK = 128\n        grid = (triton.cdiv(total, BLOCK),)\n        _fused_convt3d_lse_kernel[grid](\n            x, self.conv_transpose.weight, self.conv_transpose.bias, self.bias, out,\n            B, D_in, H_in, W_in,\n            D_out, H_out, W_out,\n            stride, padding,\n            IC=IC, OC=OC, K=K,\n            BLOCK=BLOCK,\n            num_warps=4,\n        )\n        return out\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 2.5389
+        }
+      ]
+    },
+    {
+      "task_id": "L2_63_Gemm_ReLU_Divide",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.8311,
+      "best_turn": 3,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.autotune(\n    configs=[\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 128, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 256, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 256, 'BLOCK_N': 128, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 128, 'BLOCK_K': 32, 'GROUP_M': 8}, num_warps=4, num_stages=4),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 256, 'BLOCK_K': 32, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n        triton.Config({'BLOCK_M': 256, 'BLOCK_N': 128, 'BLOCK_K': 32, 'GROUP_M': 8}, num_warps=8, num_stages=4),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 128, 'BLOCK_K': 128, 'GROUP_M': 8}, num_warps=8, num_stages=3),\n        triton.Config({'BLOCK_M': 64, 'BLOCK_N': 256, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=4, num_stages=4),\n        triton.Config({'BLOCK_M': 128, 'BLOCK_N': 64, 'BLOCK_K': 64, 'GROUP_M': 8}, num_warps=4, num_stages=4),\n        triton.Config({'BLOCK_M': 256, 'BLOCK_N': 256, 'BLOCK_K': 32, 'GROUP_M': 4}, num_warps=8, num_stages=3),\n    ],\n    key=['M', 'N', 'K'],\n)\n@triton.jit\ndef _gemm_relu_div_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    M, N, K,\n    stride_xm, stride_xk,\n    stride_wn, stride_wk,\n    stride_om, stride_on,\n    divisor,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n    GROUP_M: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    num_pid_m = tl.cdiv(M, BLOCK_M)\n    num_pid_n = tl.cdiv(N, BLOCK_N)\n    num_pid_in_group = GROUP_M * num_pid_n\n    group_id = pid // num_pid_in_group\n    first_pid_m = group_id * GROUP_M\n    group_size_m = min(num_pid_m - first_pid_m, GROUP_M)\n    pid_m = first_pid_m + ((pid % num_pid_in_group) % group_size_m)\n    pid_n = (pid % num_pid_in_group) // group_size_m\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    offs_k = tl.arange(0, BLOCK_K)\n\n    x_ptrs = x_ptr + offs_m[:, None] * stride_xm + offs_k[None, :] * stride_xk\n    w_ptrs = w_ptr + offs_n[None, :] * stride_wn + offs_k[:, None] * stride_wk\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n    for k in range(0, K, BLOCK_K):\n        a = tl.load(\n            x_ptrs,\n            mask=(offs_m[:, None] < M) & ((k + offs_k[None, :]) < K),\n            other=0.0,\n        )\n        w = tl.load(\n            w_ptrs,\n            mask=(offs_n[None, :] < N) & ((k + offs_k[:, None]) < K),\n            other=0.0,\n        )\n        acc = tl.dot(a, w, acc, input_precision=\"tf32\")\n        x_ptrs += BLOCK_K * stride_xk\n        w_ptrs += BLOCK_K * stride_wk\n\n    bias = tl.load(b_ptr + offs_n, mask=offs_n < N, other=0.0)\n    acc = acc + bias[None, :]\n    acc = tl.maximum(acc, 0.0) / divisor\n\n    out_ptrs = out_ptr + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on\n    tl.store(\n        out_ptrs,\n        acc,\n        mask=(offs_m[:, None] < M) & (offs_n[None, :] < N),\n    )\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_features, out_features, divisor):\n        super(ModelNew, self).__init__()\n        self.linear = nn.Linear(in_features, out_features)\n        self.divisor = divisor\n\n    def forward(self, x):\n        x = x.contiguous()\n        weight = self.linear.weight\n        bias = self.linear.bias\n        M, K = x.shape\n        N = weight.shape[0]\n\n        out = torch.empty((M, N), device=x.device, dtype=x.dtype)\n\n        grid = lambda META: (\n            triton.cdiv(M, META['BLOCK_M']) * triton.cdiv(N, META['BLOCK_N']),\n        )\n\n        _gemm_relu_div_kernel[grid](\n            x, weight, bias, out,\n            M, N, K,\n            x.stride(0), x.stride(1),\n            weight.stride(0), weight.stride(1),\n            out.stride(0), out.stride(1),\n            float(self.divisor),\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": false,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.6407
+        },
+        {
+          "turn": 2,
+          "speedup": 0.7059
+        },
+        {
+          "turn": 3,
+          "speedup": 0.8311
+        }
+      ]
+    },
+    {
+      "task_id": "L2_69_Conv2d_HardSwish_ReLU",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.7055,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _conv_hardswish_relu_kernel(\n    x_ptr, w_ptr, bias_ptr, out_ptr,\n    B, IC, H, W, OC, OH, OW,\n    K: tl.constexpr,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n\n    M = B * OH * OW\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    mask_m = offs_m < M\n    mask_n = offs_n < OC\n\n    ow = offs_m % OW\n    tmp = offs_m // OW\n    oh = tmp % OH\n    b = tmp // OH\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n    KK = K * K\n    for k0 in range(0, IC * KK, BLOCK_K):\n        offs_k = k0 + tl.arange(0, BLOCK_K)\n        mask_k = offs_k < IC * KK\n        ic = offs_k // KK\n        r = offs_k % KK\n        ky = r // K\n        kx = r % K\n\n        in_ptrs = x_ptr + (((b[:, None] * IC + ic[None, :]) * H + (oh[:, None] + ky[None, :])) * W + (ow[:, None] + kx[None, :]))\n        x = tl.load(in_ptrs, mask=mask_m[:, None] & mask_k[None, :], other=0.0)\n\n        w_ptrs = w_ptr + ((offs_n[None, :] * IC + ic[:, None]) * KK + ky[:, None] * K + kx[:, None])\n        w = tl.load(w_ptrs, mask=mask_k[:, None] & mask_n[None, :], other=0.0)\n\n        acc = tl.dot(x, w, acc)\n\n    bias = tl.load(bias_ptr + offs_n, mask=mask_n, other=0.0)\n    acc = acc + bias[None, :]\n\n    hs = acc * tl.clamp(acc + 3.0, 0.0, 6.0) / 6.0\n    out = tl.maximum(hs, 0.0)\n\n    out_ptrs = out_ptr + ((b[:, None] * OC + offs_n[None, :]) * OH + oh[:, None]) * OW + ow[:, None]\n    tl.store(out_ptrs, out, mask=mask_m[:, None] & mask_n[None, :])\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size)\n\n    def forward(self, x):\n        if not x.is_cuda:\n            return torch.relu(torch.nn.functional.hardswish(self.conv(x)))\n\n        B, IC, H, W = x.shape\n        OC = self.conv.out_channels\n        K = self.conv.kernel_size[0] if isinstance(self.conv.kernel_size, tuple) else self.conv.kernel_size\n        OH = H - K + 1\n        OW = W - K + 1\n\n        out = torch.empty((B, OC, OH, OW), device=x.device, dtype=torch.float32)\n\n        M = B * OH * OW\n        BLOCK_M = 64\n        BLOCK_N = 64\n        BLOCK_K = 32\n        grid = (triton.cdiv(M, BLOCK_M), triton.cdiv(OC, BLOCK_N))\n\n        _conv_hardswish_relu_kernel[grid](\n            x, self.conv.weight, self.conv.bias, out,\n            B, IC, H, W, OC, OH, OW,\n            K=K,\n            BLOCK_M=BLOCK_M,\n            BLOCK_N=BLOCK_N,\n            BLOCK_K=BLOCK_K,\n            num_warps=4,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.7055
+        },
+        {
+          "turn": 2,
+          "speedup": 0.5851
+        },
+        {
+          "turn": 3,
+          "speedup": 0.6473
+        }
+      ]
+    },
+    {
+      "task_id": "L2_74_ConvTranspose3d_LeakyReLU_Multiply_LeakyReLU_Max",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.7327,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _epilogue_kernel(\n    y_ptr, m_ptr, out_ptr,\n    C, D, H, W, Dout, Hout, Wout, total,\n    BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < total\n\n    w = offs % Wout\n    t = offs // Wout\n    h = t % Hout\n    t = t // Hout\n    d = t % Dout\n    t = t // Dout\n    c = t % C\n    b = t // C\n\n    base = ((((b * C + c) * D + 2 * d) * H + 2 * h) * W + 2 * w)\n    m = tl.load(m_ptr + c, mask=mask, other=0.0)\n\n    acc = tl.full([BLOCK], -float('inf'), tl.float32)\n    for dz in tl.static_range(2):\n        for dy in tl.static_range(2):\n            for dx in tl.static_range(2):\n                off = base + (dz * H + dy) * W + dx\n                v = tl.load(y_ptr + off, mask=mask, other=0.0)\n                v = tl.where(v >= 0.0, v, 0.2 * v)\n                v = v * m\n                v = tl.where(v >= 0.0, v, 0.2 * v)\n                acc = tl.maximum(acc, v)\n\n    tl.store(out_ptr + offs, acc, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, output_padding, multiplier_shape):\n        super(ModelNew, self).__init__()\n        self.conv_transpose = nn.ConvTranspose3d(\n            in_channels, out_channels, kernel_size,\n            stride=stride, padding=padding, output_padding=output_padding\n        )\n        self.multiplier = nn.Parameter(torch.randn(multiplier_shape))\n        self.leaky_relu = nn.LeakyReLU(negative_slope=0.2)\n        self.max_pool = nn.MaxPool3d(kernel_size=2)\n\n    def forward(self, x):\n        y = self.conv_transpose(x)\n        B, C, D, H, W = y.shape\n        Dout, Hout, Wout = D // 2, H // 2, W // 2\n        out = torch.empty((B, C, Dout, Hout, Wout), device=y.device, dtype=y.dtype)\n        total = out.numel()\n        BLOCK = 256\n        grid = (triton.cdiv(total, BLOCK),)\n        _epilogue_kernel[grid](\n            y, self.multiplier, out,\n            C, D, H, W, Dout, Hout, Wout, total,\n            BLOCK=BLOCK,\n        )\n        return out\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.7327
+        }
+      ]
+    },
+    {
+      "task_id": "L2_81_Gemm_Swish_Divide_Clamp_Tanh_Clamp",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.2249,
+      "best_turn": 3,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\nimport triton\nimport triton.language as tl\n\ntry:\n    from triton.language.extra import libdevice as _libdevice\nexcept Exception:\n    try:\n        from triton.language.extra.cuda import libdevice as _libdevice\n    except Exception:\n        _libdevice = None\n\n\n@triton.jit\ndef _fused_epilogue_kernel(x_ptr, y_ptr, n, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n\n    x = tl.load(x_ptr + offs, mask=mask)\n    s = x * tl.sigmoid(x)\n    s = s * 0.5\n    s = tl.minimum(tl.maximum(s, -1.0), 1.0)\n    if _libdevice is not None:\n        t = _libdevice.tanh(s)\n    else:\n        e = tl.exp(2.0 * s)\n        t = (e - 1.0) / (e + 1.0)\n    t = tl.minimum(tl.maximum(t, -1.0), 1.0)\n    tl.store(y_ptr + offs, t, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_features, out_features, bias=True):\n        super(ModelNew, self).__init__()\n        self.gemm = nn.Linear(in_features, out_features, bias=bias)\n\n    def forward(self, x):\n        out = F.linear(x, self.gemm.weight, self.gemm.bias)\n        y = torch.empty_like(out)\n        n = out.numel()\n        BLOCK = 2048\n        grid = (triton.cdiv(n, BLOCK),)\n        _fused_epilogue_kernel[grid](out, y, n, BLOCK=BLOCK, num_warps=8)\n        return y\n",
+      "turns_used": 3,
+      "rolled_back": false,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.2063
+        },
+        {
+          "turn": 2,
+          "speedup": 0.9949
+        },
+        {
+          "turn": 3,
+          "speedup": 1.2249
+        }
+      ]
+    },
+    {
+      "task_id": "L2_86_Matmul_Divide_GELU",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.72,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _matmul_div_gelu_kernel(\n    X, W, Bias, Out,\n    M, N, K,\n    stride_xm, stride_xk,\n    stride_wn, stride_wk,\n    stride_om, stride_on,\n    divisor,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n    offs_k = tl.arange(0, BLOCK_K)\n\n    x_ptrs = X + offs_m[:, None] * stride_xm + offs_k[None, :] * stride_xk\n    w_ptrs = W + offs_n[:, None] * stride_wn + offs_k[None, :] * stride_wk\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n    for k in range(0, K, BLOCK_K):\n        x = tl.load(x_ptrs, mask=offs_m[:, None] < M, other=0.0)\n        w = tl.load(w_ptrs, mask=offs_n[:, None] < N, other=0.0)\n        acc = tl.dot(x, tl.trans(w), acc)\n        x_ptrs += BLOCK_K * stride_xk\n        w_ptrs += BLOCK_K * stride_wk\n\n    bias = tl.load(Bias + offs_n, mask=offs_n < N, other=0.0)\n    acc = (acc + bias[None, :]) / divisor\n\n    gelu = 0.5 * acc * (1.0 + tl.math.erf(acc * 0.7071067811865476))\n\n    out_ptrs = Out + offs_m[:, None] * stride_om + offs_n[None, :] * stride_on\n    mask = (offs_m[:, None] < M) & (offs_n[None, :] < N)\n    tl.store(out_ptrs, gelu, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, input_size, output_size, divisor):\n        super(ModelNew, self).__init__()\n        self.linear = nn.Linear(input_size, output_size)\n        self.divisor = divisor\n\n    def forward(self, x):\n        x = x.contiguous()\n        weight = self.linear.weight.contiguous()\n        bias = self.linear.bias.contiguous()\n\n        M, K = x.shape\n        N = weight.shape[0]\n\n        out = torch.empty((M, N), device=x.device, dtype=torch.float32)\n\n        BLOCK_M = 128\n        BLOCK_N = 128\n        BLOCK_K = 64\n        grid = (triton.cdiv(M, BLOCK_M), triton.cdiv(N, BLOCK_N))\n\n        _matmul_div_gelu_kernel[grid](\n            x, weight, bias, out,\n            M, N, K,\n            x.stride(0), x.stride(1),\n            weight.stride(0), weight.stride(1),\n            out.stride(0), out.stride(1),\n            float(self.divisor),\n            BLOCK_M=BLOCK_M,\n            BLOCK_N=BLOCK_N,\n            BLOCK_K=BLOCK_K,\n            num_warps=8,\n            num_stages=3,\n        )\n\n        return out.to(x.dtype)\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.72
+        },
+        {
+          "turn": 3,
+          "speedup": 0.7158
+        }
+      ]
+    },
+    {
+      "task_id": "L2_90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.3497,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _fused_act_kernel(\n    Y, S, Out,\n    total, DHW, C,\n    BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < total\n    c = (offs // DHW) % C\n    y = tl.load(Y + offs, mask=mask)\n    s = tl.load(S + c, mask=mask)\n    y = tl.where(y >= 0.0, y, 0.2 * y)\n    y = y + s\n    y = tl.minimum(tl.maximum(y, -1.0), 1.0)\n    y = 0.5 * y * (1.0 + tl.math.erf(y * 0.7071067811865476))\n    tl.store(Out + offs, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, sum_tensor_shape):\n        super().__init__()\n        self.conv = nn.Conv3d(in_channels, out_channels, kernel_size)\n        self.sum_tensor = nn.Parameter(torch.randn(sum_tensor_shape))\n\n    def forward(self, x):\n        out = self.conv(x)\n        total = out.numel()\n        if total == 0:\n            return out\n        DHW = out.shape[2] * out.shape[3] * out.shape[4]\n        C = out.shape[1]\n        flat = out.view(-1)\n        s = self.sum_tensor.view(-1)\n        BLOCK = 1024\n        grid = (triton.cdiv(total, BLOCK),)\n        _fused_act_kernel[grid](flat, s, flat, total, DHW, C, BLOCK=BLOCK)\n        return out\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.3497
+        }
+      ]
+    },
+    {
+      "task_id": "L2_93_ConvTranspose2d_Add_Min_GELU_Multiply",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.7033,
+      "best_turn": 1,
+      "solved_turn": 1,
+      "best_verdict": "verified_speedup",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _fused_add_min_gelu_mul_kernel(\n    x_ptr, out_ptr, n, add_value, multiply_value,\n    BLOCK: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n\n    x = tl.load(x_ptr + offs, mask=mask)\n    x = x + add_value\n    x = tl.minimum(x, 0.0)\n    # exact GELU (erf), matching torch.nn.functional.gelu default\n    y = 0.5 * x * (1.0 + tl.math.erf(x * 0.7071067811865476))\n    y = y * multiply_value\n    tl.store(out_ptr + offs, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, add_value, multiply_value):\n        super(ModelNew, self).__init__()\n        self.conv_transpose = nn.ConvTranspose2d(in_channels, out_channels, kernel_size, stride=stride)\n        self.add_value = add_value\n        self.multiply_value = multiply_value\n        self.stride = stride\n\n    def forward(self, x):\n        x = x.contiguous()\n        w = self.conv_transpose.weight\n        b = self.conv_transpose.bias\n        x = F.conv_transpose2d(x, w, b, stride=self.stride)\n        x = x.contiguous()\n        out = torch.empty_like(x)\n        n = x.numel()\n        BLOCK = 1024\n        grid = (triton.cdiv(n, BLOCK),)\n        _fused_add_min_gelu_mul_kernel[grid](\n            x, out, n, float(self.add_value), float(self.multiply_value),\n            BLOCK=BLOCK,\n        )\n        return out\n",
+      "turns_used": 1,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 1.7033
+        }
+      ]
+    },
+    {
+      "task_id": "L2_96_ConvTranspose3d_Multiply_Max_GlobalAvgPool_Clamp",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 0.9988,
+      "best_turn": 3,
+      "solved_turn": 3,
+      "best_verdict": "verified_correct",
+      "best_backend": "pytorch_fallback",
+      "best_code": "import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, scale, maxpool_kernel_size):\n        super(ModelNew, self).__init__()\n        self.conv_transpose = nn.ConvTranspose3d(in_channels, out_channels, kernel_size, stride=stride, padding=padding)\n        self.scale = scale\n        self.maxpool_kernel_size = maxpool_kernel_size\n        self.clamp_min = 0\n        self.clamp_max = 1\n\n    def forward(self, x):\n        x = self.conv_transpose(x)\n        x = x * self.scale\n        x = F.max_pool3d(x, kernel_size=self.maxpool_kernel_size)\n        x = x.mean(dim=(2, 3, 4), keepdim=True)\n        x = torch.clamp(x, min=self.clamp_min, max=self.clamp_max)\n        return x\n",
+      "turns_used": 3,
+      "rolled_back": false,
+      "improved_speedup": false,
+      "truncated_turns": 1,
+      "tail_extended_turns": 2,
+      "perturbation_failures": 0,
+      "turn_speedups": [
+        {
+          "turn": 3,
+          "speedup": 0.9988
+        }
+      ]
+    },
+    {
+      "task_id": "L2_99_Matmul_GELU_Softmax",
+      "level": 2,
+      "uses_tensor_cores": true,
+      "compile_ok": true,
+      "correct_ok": true,
+      "best_speedup": 1.0422,
+      "best_turn": 2,
+      "solved_turn": 1,
+      "best_verdict": "verified_correct",
+      "best_backend": "triton",
+      "best_code": "import torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _gelu_softmax_kernel(\n    X, Out, N,\n    stride_xm, stride_om,\n    BLOCK_N: tl.constexpr,\n):\n    row = tl.program_id(0)\n    offs = tl.arange(0, BLOCK_N)\n    base = X + row * stride_xm\n    m = -float('inf')\n    s = 0.0\n    for start in range(0, N, BLOCK_N):\n        idx = start + offs\n        mask = idx < N\n        x = tl.load(base + idx, mask=mask, other=-float('inf'))\n        x = 0.5 * x * (1.0 + tl.math.erf(x * 0.7071067811865476))\n        x = tl.where(mask, x, -float('inf'))\n        xm = tl.max(x, 0)\n        new_m = tl.maximum(m, xm)\n        s = s * tl.exp(m - new_m) + tl.sum(tl.exp(x - new_m), 0)\n        m = new_m\n    inv = 1.0 / s\n    out_base = Out + row * stride_om\n    for start in range(0, N, BLOCK_N):\n        idx = start + offs\n        mask = idx < N\n        x = tl.load(base + idx, mask=mask, other=0.0)\n        x = 0.5 * x * (1.0 + tl.math.erf(x * 0.7071067811865476))\n        y = tl.exp(x - m) * inv\n        tl.store(out_base + idx, y, mask=mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_features, out_features):\n        super().__init__()\n        self.linear = nn.Linear(in_features, out_features)\n\n    def forward(self, x):\n        torch.backends.cuda.matmul.allow_tf32 = True\n        w = self.linear.weight\n        b = self.linear.bias\n        if w.device != x.device:\n            w = w.to(x.device)\n            b = b.to(x.device)\n        x = x.contiguous()\n        w = w.contiguous()\n        M, K = x.shape\n        N = w.shape[0]\n        lin = torch.nn.functional.linear(x, w, b)\n        out = torch.empty((M, N), device=x.device, dtype=torch.float32)\n        BLOCK_N = 1024\n        _gelu_softmax_kernel[(M,)](\n            lin, out, N,\n            lin.stride(0), out.stride(0),\n            BLOCK_N=BLOCK_N,\n            num_warps=8,\n        )\n        return out\n",
+      "turns_used": 3,
+      "rolled_back": true,
+      "improved_speedup": true,
+      "truncated_turns": 0,
+      "tail_extended_turns": 0,
+      "perturbation_failures": 1,
+      "turn_speedups": [
+        {
+          "turn": 1,
+          "speedup": 0.5749
+        },
+        {
+          "turn": 2,
+          "speedup": 1.0422
+        }
+      ]
+    }
+  ]
+}

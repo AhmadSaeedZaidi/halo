@@ -1,0 +1,64 @@
+{
+  "input_rows": 38,
+  "accepted_rows": 33,
+  "rejected_rows": 5,
+  "backends": {
+    "cute_cpp": 20,
+    "cute_dsl": 3,
+    "triton": 15
+  },
+  "categories": {
+    "single_turn_cute_cpp": 11,
+    "single_turn_cute_dsl": 2,
+    "multiturn_perturbation_repair": 1,
+    "multiturn_ncu_tensor_core": 1,
+    "multiturn_ncu_epilogue_fusion": 1,
+    "multiturn_ncu_splitk": 1,
+    "multiturn_ncu_algorithmic": 1,
+    "multiturn_numerical_repair": 1,
+    "multiturn_cute_dsl_repair": 1,
+    "multiturn_backend_switch": 1,
+    "multiturn_alignment_repair": 1,
+    "multiturn_nvcc_repair": 1,
+    "non_gemm_triton_replay": 15
+  },
+  "max_student_tokens": 14357,
+  "max_teacher_tokens": 18037,
+  "rejected_details": [
+    {
+      "idx": 13,
+      "task_id": "L2_40_Matmul_Scaling_ResidualAdd",
+      "errors": [
+        "token length exceeded max_length=12288: student=14357, teacher=18037"
+      ]
+    },
+    {
+      "idx": 14,
+      "task_id": "L2_59_Matmul_Swish_Scaling",
+      "errors": [
+        "token length exceeded max_length=12288: student=13870, teacher=17550"
+      ]
+    },
+    {
+      "idx": 15,
+      "task_id": "L1_15_Matmul_for_lower_triangular_matrices",
+      "errors": [
+        "token length exceeded max_length=12288: student=14285, teacher=17976"
+      ]
+    },
+    {
+      "idx": 18,
+      "task_id": "L2_68_Matmul_Min_Subtract",
+      "errors": [
+        "token length exceeded max_length=12288: student=9002, teacher=12687"
+      ]
+    },
+    {
+      "idx": 22,
+      "task_id": "L1_13_Matmul_for_symmetric_matrices",
+      "errors": [
+        "token length exceeded max_length=12288: student=8706, teacher=12421"
+      ]
+    }
+  ]
+}
