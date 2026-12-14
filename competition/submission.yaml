@@ -1,86 +1,118 @@
 # Halo Competition submission: competition/submission.yaml.
 schema: 1
-
-# 1. What this is
-track: "ft-meta"
-partner_tracks: [modal, openrouter, white-circle]
-title: "Muse-Glimmer-30B CUDA/Triton Kernel Agent: 2-Stage SFT + SDPG Post-Training Verified on KernelBench L1/L2"
-description: "Post-trained meta-models/Muse-Glimmer-30B (revision 1297fd7d) on 1x H200 with Halo across a 2-stage pipeline (BF16 LoRA SFT v2 -> On-Policy Self-Distillation SDPG v2 using fused Triton reverse_kl) on Hopper CUDA/Triton kernel optimization trajectories, then verified apples-to-apples on 40 strictly held-out ScalingIntelligence/KernelBench Level 1 + Level 2 tasks (pinned SHA 423217d9, 0% overlap) on Modal NVIDIA H100 80GB HBM3. Compile@1 rose from 2.5% (1/40) to 45.0% (SFT) and 55.0% (SDPG, 22x base); Correct@1 rose from 2.5% (1/40) to 27.5% (SFT) and 32.5% (SDPG, 13x base), with Level-2 correctness rising from 0.0% to 15.0% (all 100% faster than PyTorch eager) and SFT achieving 22.5% fast_1 (1.899x geomean speedup on correct kernels)."
-base_commit: "b33183caa566f75af85d7d9d71b53f28ac91bd47"
-
-# 2. How we run it
+track: ft-meta
+partner_tracks:
+- modal
+- openrouter
+- white-circle
+title: 'Muse-Glimmer-30B CUDA/Triton Kernel Agent: 2-Stage SFT + SDPG Post-Training Verified on KernelBench L1/L2'
+description: Post-trained meta-models/Muse-Glimmer-30B (revision 1297fd7d) on 1x H200 with Halo across a 2-stage pipeline
+  (BF16 LoRA SFT v2 -> On-Policy Self-Distillation SDPG v2 using fused Triton reverse_kl) on Hopper CUDA/Triton kernel optimization
+  trajectories, then verified apples-to-apples on 40 strictly held-out ScalingIntelligence/KernelBench Level 1 + Level 2 tasks
+  (pinned SHA 423217d9, 0% overlap) on Modal NVIDIA H100 80GB HBM3. Compile@1 rose from 2.5% (1/40) to 45.0% (SFT) and 55.0%
+  (SDPG, 22x base); Correct@1 rose from 2.5% (1/40) to 27.5% (SFT) and 32.5% (SDPG, 13x base), with Level-2 correctness rising
+  from 0.0% to 15.0% (100% faster than PyTorch eager) and SFT achieving 22.5% fast_1 (1.899x geomean speedup on correct kernels).
+base_commit: b33183caa566f75af85d7d9d71b53f28ac91bd47
 run:
-  command: "python scripts/training/sft.py recipes/muse_cuda/muse_glimmer_30b_sft_lora_h200.yaml --report_to=none"
-  config: "recipes/muse_cuda/muse_glimmer_30b_sft_lora_h200.yaml"
+  command: python scripts/training/sft.py recipes/muse_cuda/muse_glimmer_30b_sft_lora_h200.yaml --report_to=none
+  config: recipes/muse_cuda/muse_glimmer_30b_sft_lora_h200.yaml
   gpus: 1
-  hardware: "H200"
+  hardware: H200
   minutes: 8
-
-# 3. What you measured
 result:
-  metric: "KernelBench L1/L2 correct@1 (40-task Modal H100 4-Gate execution)"
-  unit: "%"
+  metric: KernelBench L1/L2 correct@1 (40-task Modal H100 4-Gate execution)
+  unit: '%'
   baseline: 2.5
   value: 32.5
   repeats: 1
   seed: 42
-  conditions: "ScalingIntelligence/KernelBench pinned SHA 423217d9fda91e0c2d67e4a43bf62f96f6d104f1, 40 stratified tasks (20 L1 + 20 L2, 0% train/eval overlap), greedy decoding (do_sample=False, max_new_tokens=2048) with Muse reasoning chat template on H200, verified on Modal NVIDIA H100 80GB HBM3 (rtol=1e-2, atol=1e-2, warm triton.testing.do_bench CUDA-event timings)."
+  conditions: ScalingIntelligence/KernelBench pinned SHA 423217d9fda91e0c2d67e4a43bf62f96f6d104f1, 40 stratified tasks (20
+    L1 + 20 L2, 0% train/eval overlap), greedy decoding (do_sample=False, max_new_tokens=2048) with Muse reasoning chat template
+    on H200, verified on Modal NVIDIA H100 80GB HBM3 (rtol=1e-2, atol=1e-2, warm triton.testing.do_bench CUDA-event timings).
   points:
-    - {label: "overall_compile_at_1_pct (SDPG vs Base)", baseline: 2.5, value: 55.0}
-    - {label: "overall_correct_at_1_pct (SDPG vs Base)", baseline: 2.5, value: 32.5}
-    - {label: "overall_fast_1_pct (SFT vs Base)", baseline: 2.5, value: 22.5}
-    - {label: "overall_fast_1_pct (SDPG vs Base)", baseline: 2.5, value: 15.0}
-    - {label: "level1_compile_at_1_pct (SDPG vs Base)", baseline: 5.0, value: 70.0}
-    - {label: "level1_correct_at_1_pct (SDPG vs Base)", baseline: 5.0, value: 50.0}
-    - {label: "level2_compile_at_1_pct (SDPG vs Base)", baseline: 0.0, value: 40.0}
-    - {label: "level2_correct_at_1_pct (SDPG vs Base)", baseline: 0.0, value: 15.0}
-    - {label: "level2_fast_1_pct (SDPG vs Base)", baseline: 0.0, value: 15.0}
-    - {label: "sft_geomean_speedup_correct_x", baseline: 2.289, value: 1.899}
-
-# 4. Optimization tracks (unused for ft-*)
+  - label: overall_compile_at_1_pct (SDPG vs Base)
+    baseline: 2.5
+    value: 55.0
+  - label: overall_correct_at_1_pct (SDPG vs Base)
+    baseline: 2.5
+    value: 32.5
+  - label: overall_fast_1_pct (SFT vs Base)
+    baseline: 2.5
+    value: 22.5
+  - label: overall_fast_1_pct (SDPG vs Base)
+    baseline: 2.5
+    value: 15.0
+  - label: level1_compile_at_1_pct (SDPG vs Base)
+    baseline: 5.0
+    value: 70.0
+  - label: level1_correct_at_1_pct (SDPG vs Base)
+    baseline: 5.0
+    value: 50.0
+  - label: level2_compile_at_1_pct (SDPG vs Base)
+    baseline: 0.0
+    value: 40.0
+  - label: level2_correct_at_1_pct (SDPG vs Base)
+    baseline: 0.0
+    value: 15.0
+  - label: level2_fast_1_pct (SDPG vs Base)
+    baseline: 0.0
+    value: 15.0
+  - label: sft_geomean_speedup_correct_x
+    baseline: 2.289
+    value: 1.899
 optimization:
-  category: ""
-  dataset: ""
-  subset: ""
-  dataset_reason: ""
-  post: ""
-
-# 5. Post-training tracks
+  category: ''
+  dataset: ''
+  subset: ''
+  dataset_reason: ''
+  post: ''
 finetune:
-  checkpoint: "Rolaficus/halo-runs"
-  recipe: "recipes/muse_cuda/muse_glimmer_30b_sdpg_lora_h200.yaml"
-  command: "python scripts/training/distillation/self_distill.py recipes/muse_cuda/muse_glimmer_30b_sdpg_lora_h200.yaml --report_to=none"
-  dataset: "Rolaficus/halo-runs"
-  dataset_code: "recipes/muse_cuda/launch_hf_job.py"
+  checkpoint: https://huggingface.co/Rolaficus/muse-glimmer-30b-cuda-sdpg-v2
+  recipe: recipes/muse_cuda/muse_glimmer_30b_sdpg_lora_h200.yaml
+  command: python scripts/training/distillation/self_distill.py recipes/muse_cuda/muse_glimmer_30b_sdpg_lora_h200.yaml --report_to=none
+  dataset: https://huggingface.co/datasets/Rolaficus/muse-glimmer-30b-cuda-dataset
+  dataset_code: recipes/muse_cuda/launch_hf_job.py
   generated_with:
-    - "OpenRouter: frontier teacher CUDA/Triton optimization trajectories"
-    - "Modal: NVIDIA H100 80GB HBM3 4-Gate kernel verifier"
-  eval_command: "modal run scripts/cuda_agent/modal_kernelbench_ncu_eval.py --base-jsonl kb40_base_candidates.jsonl --sft-jsonl kb40_sft_candidates.jsonl --sdpg-jsonl kb40_sdpg_candidates.jsonl"
-  eval_data: "ScalingIntelligence/KernelBench@423217d9fda91e0c2d67e4a43bf62f96f6d104f1"
-  post: ""
-
-# 6. Best-use tracks
+  - 'OpenRouter: frontier teacher CUDA/Triton optimization trajectories'
+  - 'Modal: NVIDIA H100 80GB HBM3 4-Gate kernel verifier'
+  eval_command: modal run scripts/cuda_agent/modal_kernelbench_ncu_eval.py --base-jsonl kb40_base_candidates.jsonl --sft-jsonl
+    kb40_sft_candidates.jsonl --sdpg-jsonl kb40_sdpg_candidates.jsonl
+  eval_data: ScalingIntelligence/KernelBench@423217d9fda91e0c2d67e4a43bf62f96f6d104f1
+  post: ''
 partner:
-  used: "Modal (NVIDIA H100 80GB HBM3 4-Gate KernelBench execution & timing verification), Hugging Face Jobs (1x H200 SFT + SDPG training and generation), OpenRouter (synthetic Hopper CUDA/Triton trajectory curation), White Circle / Halo (SFT + SDPG self-distillation trainers)."
-  url: ""
-  video: ""
-
-# 7. Which submission is judged, and the rest
+  used: Modal (NVIDIA H100 80GB HBM3 isolated 4-Gate KernelBench execution & warm do_bench timing verification, app ap-fiNbqSfZj4XFSY6irVNxQ8),
+    OpenRouter (frontier teacher CUDA/Triton trajectory curation), White Circle / Halo (BF16 LoRA SFT + SDPG self-distillation
+    trainers running on Hugging Face Jobs 1x H200).
+  url: https://huggingface.co/spaces/Rolaficus/muse-glimmer-cuda-writeup
+  video: ''
 final_review: false
-trajectories: []
-builds_on: []
-writeup: ""
+trajectories:
+- https://huggingface.co/datasets/Rolaficus/muse-glimmer-30b-cuda-dataset/resolve/main/trajectories/ft_meta_trajectories.tar.gz
+builds_on:
+- 'meta-models/Muse-Glimmer-30B (rev 1297fd7d): https://huggingface.co/meta-models/Muse-Glimmer-30B'
+- 'White Circle Halo (v1.3.0): https://github.com/whitecircle/halo'
+- 'ScalingIntelligence/KernelBench@423217d9fda91e0c2d67e4a43bf62f96f6d104f1: https://github.com/ScalingIntelligence/KernelBench'
+- 'OpenAI Triton compiler: https://github.com/triton-lang/triton'
+writeup: https://huggingface.co/spaces/Rolaficus/muse-glimmer-cuda-writeup
 artifacts:
-  - "competition/artifacts/ft_meta_kb40_h100_report.json"
+- competition/artifacts/ft_meta_kb40_h100_report.json
 agents:
-  - {name: "Antigravity", model: "Gemini"}
-  - {name: "MiniMax Code", model: "minimax/MiniMax-M4"}
-notes: "2-stage ablation on meta-models/Muse-Glimmer-30B (rev 1297fd7d): Stage 1 SFT v2 (45 steps, 3m47s on H200, eval_loss 1.433) unlocks 40/40 syntactic validity, 45.0% compile@1, 27.5% correct@1, and 22.5% fast_1 (1.899x geomean speedup). Stage 2 SDPG v2 (68 steps, 5m35s on H200 with fused Triton reverse_kl, eval_loss 1.028) further boosts compile@1 to 55.0% (+10pp) and correct@1 to 32.5% (+5pp, 13x base), raising Level-2 correctness from 0% -> 10% -> 15%."
-limitations: "Single greedy pass (pass@1, do_sample=False, max_new_tokens=2048); SDPG trades slightly lower aggressive Triton usage (30/40 vs 33/40 SFT, fast_1 15.0% vs 22.5%) for higher compilation (+10pp) and correctness (+5pp). Public HF Hub adapter publication and final X post pending before final_review: true."
+- name: Antigravity CLI
+  model: Gemini
+- name: MiniMax Code
+  model: minimax/MiniMax-M4
+notes: '2-stage ablation on meta-models/Muse-Glimmer-30B (rev 1297fd7d): Stage 1 SFT v2 (45 steps, 3m47s on H200, eval_loss
+  1.433) unlocks 40/40 syntactic validity, 45.0% compile@1, 27.5% correct@1, and 22.5% fast_1 (1.899x geomean speedup on correct
+  kernels). Stage 2 SDPG v2 (68 steps, 5m35s on H200 with fused Triton reverse_kl, eval_loss 1.028) further boosts compile@1
+  to 55.0% (+10pp) and correct@1 to 32.5% (+5pp, 13x base), raising Level-2 correctness from 0% -> 10% -> 15%. Both SDPG v2
+  (repo root) and SFT v2 (sft-v2/ subfolder) adapters are published publicly at Rolaficus/muse-glimmer-30b-cuda-sdpg-v2.'
+limitations: Single greedy pass (pass@1, do_sample=False, max_new_tokens=2048); SDPG trades slightly lower aggressive Triton
+  usage (30/40 vs 33/40 SFT, fast_1 15.0% vs 22.5%) for higher compilation (+10pp) and numerical correctness (+5pp). Level
+  3 full-model tasks were not evaluated in the 40-task holdout.
 extra:
-  model: "meta-models/Muse-Glimmer-30B"
-  model_revision: "1297fd7d"
-  sft_job_id: "6b17f483521aa6716e03923e"
-  sdpg_job_id: "6b1964f3521aa6716e0460b7"
-  eval_gen_job_id: "6b19c749521aa6716e050f6b"
-  modal_eval_app_id: "ap-fiNbqSfZj4XFSY6irVNxQ8"
+  model: meta-models/Muse-Glimmer-30B
+  model_revision: 1297fd7d
+  sft_job_id: 6b17f483521aa6716e03923e
+  sdpg_job_id: 6b1964f3521aa6716e0460b7
+  eval_gen_job_id: 6b19c749521aa6716e050f6b
+  modal_eval_app_id: ap-fiNbqSfZj4XFSY6irVNxQ8
