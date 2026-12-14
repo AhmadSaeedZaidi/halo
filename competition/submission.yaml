@@ -78,14 +78,14 @@ finetune:
   eval_command: modal run scripts/cuda_agent/modal_kernelbench_ncu_eval.py --base-jsonl kb40_base_candidates.jsonl --sft-jsonl
     kb40_sft_candidates.jsonl --sdpg-jsonl kb40_sdpg_candidates.jsonl
   eval_data: ScalingIntelligence/KernelBench@423217d9fda91e0c2d67e4a43bf62f96f6d104f1
-  post: ''
+  post: "https://x.com/SamaDiablo5285/status/2132378742299517318"
 partner:
   used: Modal (NVIDIA H100 80GB HBM3 isolated 4-Gate KernelBench execution & warm do_bench timing verification, app ap-fiNbqSfZj4XFSY6irVNxQ8),
     OpenRouter (frontier teacher CUDA/Triton trajectory curation), White Circle / Halo (BF16 LoRA SFT + SDPG self-distillation
     trainers running on Hugging Face Jobs 1x H200).
   url: https://huggingface.co/spaces/Rolaficus/muse-glimmer-cuda-writeup
   video: ''
-final_review: false
+final_review: true
 trajectories:
 - https://huggingface.co/datasets/Rolaficus/muse-glimmer-30b-cuda-dataset/resolve/main/trajectories/ft_meta_trajectories.tar.gz
 builds_on:
