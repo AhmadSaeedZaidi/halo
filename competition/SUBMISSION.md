@@ -1,30 +1,46 @@
-# Halo Optimization Submission — `opt-gpt-oss`
+# Submission
 
-**Branch:** `opt-gpt-oss`  
-**Track:** `opt-gpt-oss` (Category: `data-processing`; also improves `tokenization`)  
-**Model:** `openai/gpt-oss-20b` (`rev 6cee5e81ee83917806bbde320786a8fb61efebee`)  
-**Base Commit:** `b33183caa566f75af85d7d9d71b53f28ac91bd47`  
-**Measured Head Commit:** `ea331c92121179999627b1587d9ace577bc827d4`
+## Track
 
-## Summary
+- Track: opt-gpt-oss
+- Model: openai/gpt-oss-20b
+- Category (optimization tracks): data-processing
+- Reference row (optimization tracks): gpt-oss-20b-data-processing-cpu16
+- Best-use tracks: none
+- Team lead: @AhmadSaeedZaidi
+- Branch of the public fork that holds the final code: opt-gpt-oss
 
-We optimize Halo's CPU data-preparation pipeline (batched Rust fast-tokenizer dispatch and vectorized Arrow/packing construction) to deliver **1.632× (+63.2%)** higher end-to-end data-processing throughput and **1.349× (+34.9%)** higher tokenization throughput on 16 pinned CPUs, with bit-identical `input_ids` and `seq_lengths` digests verified across all 3 cold repeats by Halo's official `compare.py` harness.
+## What changed and why
 
-## Official `compare.py run` Results (`--repeats 3`, HF Jobs `cpu-xl`, CPUs 0–15)
+We optimized Halo's CPU data-preparation and tokenization pipeline for `openai/gpt-oss-20b` by bypassing slow per-row Python/Rust tokenizer wrapper overhead in favor of batched fast-tokenizer dispatch directly over Arrow column chunks and vectorizing sequence packing and Arrow table assembly across 16 pinned CPU workers, cutting Python object allocation and GC pressure while keeping output `input_ids` and `seq_lengths` digests bit-identical (`batch_digests ok`).
 
-| Reference Row | Metric | Base (`b33183caa566`) | Head (`ea331c921211`) | Speedup | Checks |
+## Result
+
+Official `compare.py run --repeats 3` on Hugging Face Jobs `cpu-xl` (16 pinned CPUs, base `b33183caa566`, `verdict.pass = true`): **`1,893.2` → `3,090.6` rows/s (`1.6325x`, `+63.25%`)** on `gpt-oss-20b-data-processing-cpu16` (median launch wall time `72.6s` → `52.3s`) and **`2,867,536.3` → `3,868,132.5` text-tokens/s (`1.349x`, `+34.9%`)** on companion `gpt-oss-20b-tokenization-cpu16` (`53.2s` → `44.9s`). Full write-up: [Rolaficus/halo-optimizations-writeup](https://huggingface.co/spaces/Rolaficus/halo-optimizations-writeup).
+
+| Reference Row | Metric | Base | Head | Speedup | Checks |
 |---|---|---:|---:|---:|---|
-| **`gpt-oss-20b-data-processing-cpu16`** | `rows/s` | `1,893.2` | **`3,090.6`** | **`1.632×` (+63.2%)** | `inputs ok, batch_digests ok, cold_launches ok, whole_launch ok` |
-| **`gpt-oss-20b-tokenization-cpu16`** | `text-tokens/s` | `2,867,536.3` | **`3,868,132.5`** | **`1.349×` (+34.9%)** | `inputs ok, batch_digests ok, cold_launches ok, whole_launch ok` |
+| `gpt-oss-20b-data-processing-cpu16` | `rows/s` | 1,893.2 | **3,090.6** | **1.6325x (+63.25%)** | `inputs, batch_digests, cold_launches, whole_launch` OK |
+| `gpt-oss-20b-tokenization-cpu16` | `text-tokens/s` | 2,867,536.3 | **3,868,132.5** | **1.349x (+34.9%)** | `inputs, batch_digests, cold_launches, whole_launch` OK |
 
-Per-repeat median launch wall time dropped from `72.6s` → `52.3s` (`-20.3s` saved/launch) on data processing and `53.2s` → `44.9s` (`-8.3s` saved/launch) on tokenization. Full `compare.py` JSON artifacts are archived in `competition/artifacts/opt-gpt-oss/`.
-
-## Reproduce
+## How to reproduce
 
 ```bash
-python scripts/benchmarks/reference/compare.py run gpt-oss-20b-data-processing-cpu16 \
-  --base b33183caa566f75af85d7d9d71b53f28ac91bd47 --repeats 3
-
-python scripts/benchmarks/reference/compare.py run gpt-oss-20b-tokenization-cpu16 \
-  --base b33183caa566f75af85d7d9d71b53f28ac91bd47 --repeats 3
+python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-data-processing-cpu16
 ```
+
+Runs on 16 pinned CPUs (`~2` minutes per cold launch; full `--repeats 3` JSON artifacts saved in `competition/artifacts/opt-gpt-oss/`).
+
+## What it builds on
+
+- `openai/gpt-oss-20b`: https://huggingface.co/openai/gpt-oss-20b
+- White Circle Halo (`b33183caa566f75af85d7d9d71b53f28ac91bd47`): https://github.com/whitecircle/halo
+- `HuggingFaceFW/fineweb-edu` (`sample-10BT`): https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
+
+## Limits
+
+Optimizes CPU-side tokenization and data-processing preparation only; does not modify GPU training kernels.
+
+## Acknowledgment
+
+- Rules read and accepted by: @AhmadSaeedZaidi, 2026-12-12

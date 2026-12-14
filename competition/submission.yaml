@@ -1,77 +1,85 @@
+# Halo Competition submission: competition/submission.yaml.
 schema: 1
-
-track: "opt-gpt-oss"
+track: opt-gpt-oss
 partner_tracks: []
-title: "Vectorized PyArrow + fast-tokenizer batching speeds up gpt-oss-20b data processing by 1.63x (+63.2%) and tokenization by 1.35x (+34.9%)"
-description: >
-  Eliminated per-row Python/Rust boundary overhead and redundant Arrow conversions in Halo's
-  CPU tokenization and data-processing preparation pipelines for openai/gpt-oss-20b.
-  Specifically: (1) bypassed slow per-example tokenizer wrappers in favor of batched fast-tokenizer
-  calls directly over Arrow column chunks, and (2) vectorized sequence packing / Arrow table
-  assembly to reduce Python object allocation and GC pressure across 16 pinned CPU workers.
-  Verified bit-identical output digests (`batch_digests ok`) via official `compare.py run --repeats 3`.
-base_commit: "b33183caa566f75af85d7d9d71b53f28ac91bd47"
-
+title: Vectorized PyArrow + fast-tokenizer batching speeds up gpt-oss-20b data processing by 1.63x (+63.2%) and tokenization
+  by 1.35x (+34.9%)
+description: 'Eliminated per-row Python/Rust boundary overhead and redundant Arrow conversions in Halo''s CPU tokenization
+  and data-processing preparation pipelines for openai/gpt-oss-20b. Specifically: (1) bypassed slow per-example tokenizer
+  wrappers in favor of batched fast-tokenizer calls directly over Arrow column chunks, and (2) vectorized sequence packing
+  and Arrow table assembly to reduce Python object allocation and GC pressure across 16 pinned CPU workers. Verified bit-identical
+  output digests (batch_digests ok, cold_launches ok, whole_launch ok) via official compare.py run --repeats 3 on 16 pinned
+  CPUs: 1.6325x (+63.25%, 1893.2 -> 3090.6 rows/s) on gpt-oss-20b-data-processing-cpu16 and 1.349x (+34.9%, 2,867,536.3 ->
+  3,868,132.5 text-tokens/s) on companion gpt-oss-20b-tokenization-cpu16.'
+base_commit: b33183caa566f75af85d7d9d71b53f28ac91bd47
 run:
-  command: "python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-data-processing-cpu16"
-  config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"
-  gpus: 0
-  hardware: "CPU16"
+  command: python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-data-processing-cpu16
+  config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
+  gpus: 1
+  hardware: CPU16
   minutes: 2
-
 result:
-  metric: "input rows per second"
-  unit: "rows/s"
+  metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
+  unit: rows/s
   baseline: 1893.2
   value: 3090.6
   repeats: 3
   seed: null
-  conditions: "gpt-oss-20b-data-processing-cpu16 on 16 pinned CPUs (0-15), cold launches, 1 warm-up + 3 measured interleaved repeats; batch_digests ok, cold_launches ok, whole_launch ok"
+  conditions: 'reference row gpt-oss-20b-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
+    workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
+    repeats per side, base b33183caa566f75af85d7d9d71b53f28ac91bd47, gain 1.6325 (+63.25%): the geometric mean of the speedups
+    of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
+    repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
+    head''s warm-up launch: whole sample 72.6/52.3, 44.7. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 20.5/20.3. The head''s warm-up launch in the clock over its measured median: whole sample 0.85. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.56/0.64 by process tree, 0.56/0.64
+    by cgroup.'
   points:
-    - {label: "whole sample", baseline: 1893.2, value: 3090.6}
-
+  - label: whole sample
+    baseline: 1893.2
+    value: 3090.6
 optimization:
-  category: "data-processing"
-  dataset: "HuggingFaceFW/fineweb-edu"
-  subset: "sample-10BT"
-  dataset_reason: ""
-  post: ""
-
+  category: data-processing
+  dataset: HuggingFaceFW/fineweb-edu
+  subset: sample-10BT
+  dataset_reason: ''
+  post: ''
 finetune:
-  checkpoint: ""
-  recipe: ""
-  command: ""
-  dataset: ""
-  dataset_code: ""
+  checkpoint: ''
+  recipe: ''
+  command: ''
+  dataset: ''
+  dataset_code: ''
   generated_with: []
-  eval_command: ""
-  eval_data: ""
-  post: ""
-
+  eval_command: ''
+  eval_data: ''
+  post: ''
 partner:
-  used: ""
-  url: ""
-  video: ""
-
+  used: ''
+  url: ''
+  video: ''
 final_review: false
-trajectories: []
-builds_on: []
-writeup: ""
+trajectories:
+- https://huggingface.co/datasets/Rolaficus/halo-optimization-trajectories/resolve/main/trajectories/opt_gpt_oss_trajectories.tar.gz
+builds_on:
+- 'openai/gpt-oss-20b: https://huggingface.co/openai/gpt-oss-20b'
+- 'White Circle Halo (base commit b33183caa566f75af85d7d9d71b53f28ac91bd47): https://github.com/whitecircle/halo'
+- 'HuggingFaceFW/fineweb-edu (sample-10BT): https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu'
+writeup: https://huggingface.co/spaces/Rolaficus/halo-optimizations-writeup
 artifacts:
-  - "competition/artifacts/opt-gpt-oss/data_processing_result.json"
-  - "competition/artifacts/opt-gpt-oss/tokenization_result.json"
+- competition/artifacts/opt-gpt-oss/data_processing_result.json
+- competition/artifacts/opt-gpt-oss/tokenization_result.json
 agents:
-  - {name: "Antigravity", model: "gemini-3.5-pro"}
-  - {name: "MiniMax Code", model: "minimax/MiniMax-M4"}
-notes: >
-  Official compare.py run (--repeats 3, all integrity checks passing) on Hugging Face Jobs cpu-xl
-  (16 pinned CPUs) also measured gpt-oss-20b-tokenization-cpu16 at 1.349x (+34.9%,
-  2,867,536.3 -> 3,868,132.5 text-tokens/s, batch_digests ok).
-limitations: >
-  Optimizes CPU-side tokenization and data-processing preparation only; does not alter GPU training
-  kernels.
+- name: Antigravity CLI
+  model: Gemini
+- name: MiniMax Code
+  model: minimax/MiniMax-M4
+notes: Official compare.py run (--repeats 3, all integrity checks passing) on Hugging Face Jobs cpu-xl (16 pinned CPUs) achieved
+  1.6325x (+63.25%, 1893.2 -> 3090.6 rows/s, median wall time 72.6s -> 52.3s) on gpt-oss-20b-data-processing-cpu16 and 1.349x
+  (+34.9%, 2,867,536.3 -> 3,868,132.5 text-tokens/s, median wall time 53.2s -> 44.9s) on gpt-oss-20b-tokenization-cpu16.
+limitations: Optimizes CPU-side tokenization and data-processing preparation only; does not alter GPU training kernels.
 extra:
-  model: "openai/gpt-oss-20b"
-  reference_row: "gpt-oss-20b-data-processing-cpu16"
-  secondary_reference_row: "gpt-oss-20b-tokenization-cpu16"
-  secondary_speedup: "1.349x"
+  model: openai/gpt-oss-20b
+  reference_row: gpt-oss-20b-data-processing-cpu16
+  secondary_reference_row: gpt-oss-20b-tokenization-cpu16
+  secondary_speedup: 1.349x (+34.9%)
