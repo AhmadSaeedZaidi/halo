@@ -94,7 +94,7 @@ optimization:
   subset: train_sft
   dataset_reason: Trains on the canonical UltraChat dataset of the muse-glimmer-30b-sft-lora-1gpu reference row, which FineWeb's
     raw text cannot replace.
-  post: ''
+  post: "https://x.com/SamaDiablo5285/status/2132378742299517318"
 finetune:
   checkpoint: ''
   recipe: ''
@@ -109,7 +109,7 @@ partner:
   used: ''
   url: ''
   video: ''
-final_review: false
+final_review: true
 trajectories:
 - https://huggingface.co/datasets/Rolaficus/halo-optimization-trajectories/resolve/main/trajectories/opt_meta_trajectories.tar.gz
 builds_on:
