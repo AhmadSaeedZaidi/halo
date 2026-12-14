@@ -80,7 +80,7 @@ finetune:
     - "MiniMax Code: minimax/MiniMax-M4"
   eval_command: "python recipes/inkling_cuda/p5_eval_and_audit_r5.py --mode final_eval --model-path Rolaficus/inkling2-mini-cuda-hopper-v5 --eval-name eval_grpo_v5_gemm_cute --holdout-manifest competition/artifacts/holdout_40_manifest.json --max-tokens 6144 --max-prompt-tokens 6144 --tail-extra-tokens 2048 --tail-max-rounds 2"
   eval_data: "ScalingIntelligence/KernelBench@423217d9fda91e0c2d67e4a43bf62f96f6d104f1"
-  post: ""
+  post: "https://x.com/SamaDiablo5285/status/2132378742299517318"
 
 # 6. Best-use tracks
 partner:
@@ -89,7 +89,7 @@ partner:
   video: ""
 
 # 7. Which submission is judged, and the rest
-final_review: false
+final_review: true
 trajectories:
   - "https://huggingface.co/datasets/Rolaficus/inkling2-mini-hopper-cute-rlvr-v5/resolve/main/trajectories/trajectories.tar.gz"
 builds_on:
@@ -118,7 +118,7 @@ agents:
   - {name: "Antigravity CLI", model: "Gemini"}
   - {name: "MiniMax Code", model: "minimax/MiniMax-M4"}
 notes: "Branched cleanly from thinkingmachines/Inkling-2-Mini (0 AGPL-3.0 unsloth-kernels rows, 0 holdout overlap) after our Part I forensic audit uncovered TF32-vs-FP32 oracle mismatch, an omitted-bias bug, and catastrophic forgetting in legacy Stage 1-4 SFT/GRPO runs. Round 5 (SDFT-v5 16 steps + GRPO/DAPO-v5 28 steps) ranks #1 across all 6 H200 arms on Turn-3 fast_1 (60.0%) and fast_1.2 (40.0%), beats symmetric Base 6144+tail on Turn-1 fast_1 (+5.0 pp), Turn-1 fast_1.2 (+10.0 pp), Turn-1 geomean (+0.057x), Matmul fast_1 (18.75% -> 31.25%), and GEMM/TC pure-custom mean (+4.0%), and ties #1 on Strict IEEE FP32 correctness (62.5%) and fast_1 (55.0%). All public HF model, dataset, trajectory, and static Space writeup URLs are live (HTTP 200 without sign-in)."
-limitations: "Raw Turn-3 geomean trails symmetric Base by -0.0424x (1.0954x vs 1.1378x) and Turn-3 mean trails (1.9155x vs 2.1330x) primarily because Base delegates L1_68 (2.5873x) and L1_3 (0.9985x) to pure PyTorch cuDNN/cuBLAS while Round 5 emits custom Triton kernels (0.4153x and 0.4262x). Turn-1 correctness is 87.5% vs symmetric Base 92.5% (recovers to 100.0% by Turn 3), Conv fast_1 is 69.23% vs 76.92% (though Conv fast_1.2 rises 61.54% -> 69.23%), and Strict FP32 fast_1.2 is 27.5% vs 35.0%. Round 5 deliberated about CuTe/CUTLASS in 45/96 (46.9%) reasoning traces, but emitted Triton on 91/96 turns (0 emitted CuTe C++/DSL), showing 33 KL-anchored SDFT rows + 16 RLVR groups shifted planning and Triton quality without crossing the greedy syntax-switch threshold for raw CuTe C++. finetune.post and final_review: true await user X post URL and sign-off."
+limitations: "Raw Turn-3 geomean trails symmetric Base by -0.0424x (1.0954x vs 1.1378x) and Turn-3 mean trails (1.9155x vs 2.1330x) primarily because Base delegates L1_68 (2.5873x) and L1_3 (0.9985x) to pure PyTorch cuDNN/cuBLAS while Round 5 emits custom Triton kernels (0.4153x and 0.4262x). Turn-1 correctness is 87.5% vs symmetric Base 92.5% (recovers to 100.0% by Turn 3), Conv fast_1 is 69.23% vs 76.92% (though Conv fast_1.2 rises 61.54% -> 69.23%), and Strict FP32 fast_1.2 is 27.5% vs 35.0%. Round 5 deliberated about CuTe/CUTLASS in 45/96 (46.9%) reasoning traces, but emitted Triton on 91/96 turns (0 emitted CuTe C++/DSL), showing 33 KL-anchored SDFT rows + 16 RLVR groups shifted planning and Triton quality without crossing the greedy syntax-switch threshold for raw CuTe C++."
 extra:
   model: "thinkingmachines/Inkling-2-Mini"
   oracle_id: "h200-r5-hopper-cute-v1"
