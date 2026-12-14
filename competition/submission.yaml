@@ -79,7 +79,7 @@ finetune:
     --sft-test-jsonl /tmp/ts_eval/sft_test.jsonl --eval-manifest-jsonl /tmp/ts_eval/eval_manifest.jsonl --drivingvqa-max-rows
     200 --output-json /tmp/ts_eval/ministral3_8b_sft_v4.json --seed 42
   eval_data: https://huggingface.co/datasets/Rolaficus/trafficseek-v4-halo
-  post: ''
+  post: "https://x.com/SamaDiablo5285/status/2132378742299517318"
 partner:
   used: 'Modal (1x NVIDIA H100 training for BF16 LoRA SFT, Vision-SMPO, SDPG-OPD and deterministic evaluation across BeamNG/YouTube/DrivingVQA),
     Nebius Token Factory (evaluation-only frontier VLM baselines: Qwen2.5-VL-72B, Gemma-3-27B, Llama-4-Scout), OpenRouter
@@ -87,7 +87,7 @@ partner:
     White Circle / Halo (Halo 1.3.0 VLM SFT, SMPO, and SDPG training framework).'
   url: https://huggingface.co/spaces/Rolaficus/trafficseek-vlm-writeup
   video: ''
-final_review: false
+final_review: true
 trajectories:
 - https://huggingface.co/datasets/Rolaficus/trafficseek-v4-halo/resolve/main/trajectories/trafficseek_trajectories.tar.gz
 builds_on:
