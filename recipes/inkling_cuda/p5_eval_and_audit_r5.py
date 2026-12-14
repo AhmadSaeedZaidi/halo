@@ -312,7 +312,13 @@ def run_attempt_ledger_holdout_eval(
     }
 
     attempts_path = out_dir / "attempts.jsonl"
-    triton_cache = str(out_dir / "triton-cache")
+    triton_cache = str(WORKSPACE / "triton-cache-eval" / eval_name)
+    outputs_root = os.environ.get("HALO_OUTPUTS_DIR", "").strip()
+    if outputs_root and not attempts_path.exists():
+        bucket_attempts = Path(outputs_root) / "evals" / "ft-inkling" / eval_name / "attempts.jsonl"
+        if bucket_attempts.exists():
+            shutil.copy2(bucket_attempts, attempts_path)
+            log(f"[{eval_name}] Restored cached attempts.jsonl from {bucket_attempts} for crash-resume.")
     existing_by_turn: dict[int, dict[str, dict[str, Any]]] = {}
     if attempts_path.exists():
         for line in attempts_path.read_text(encoding="utf-8").splitlines():
@@ -500,6 +506,7 @@ def run_attempt_ledger_holdout_eval(
             metrics = aggregate_kernelbench_metrics(list(scores.values()))
             rounds.append({"turn": turn, "active_tasks": len(active), "truncated": n_trunc, "metrics": metrics})
             log(f"[{eval_name}] Turn {turn} metrics: {json.dumps(metrics)} (truncated={n_trunc}/{len(active)})")
+            upload_file_to_hf(attempts_path, f"evals/ft-inkling/{eval_name}/attempts.jsonl")
 
     # If running a targeted subset (e.g. Base's 7 truncated Conv tasks) and merging into a full 40-task report:
     final_task_scores: dict[str, dict[str, Any]] = {}

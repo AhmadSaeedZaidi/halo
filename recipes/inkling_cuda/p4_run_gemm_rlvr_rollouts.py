@@ -60,22 +60,23 @@ from score_rollouts import compute_gemm_cute_reward
 
 
 # Curated non-holdout KernelBench GEMM / linear-fusion train tasks (verified zero overlap with holdout 40)
-TRAIN_L1_GEMM_IDS: tuple[int, ...] = (2, 4, 8, 10, 11, 12, 13, 15, 16, 17)
+# First 6 cover diverse L1 GEMM geometries (standard, 3D/4D batched, transposed, diagonal, symmetric)
+TRAIN_L1_GEMM_IDS: tuple[int, ...] = (2, 8, 10, 11, 12, 16, 4, 13, 15, 17)
 TRAIN_L2_GEMM_IDS: tuple[int, ...] = (
     9, 14, 22, 28, 30, 33, 37, 39, 40, 45,
     51, 55, 56, 59, 62, 64, 66, 68, 70, 75,
     76, 80, 84, 88, 94, 95, 97, 98,
 )
-# Non-GEMM Triton replay anchors (zero holdout overlap) to prevent non-GEMM regression
+# Non-GEMM Triton replay anchors (zero holdout overlap; high-spread fast anchors first)
 TRAIN_NON_GEMM_ANCHORS: tuple[tuple[int, int], ...] = (
-    (1, 19),  # ReLU
-    (1, 20),  # LeakyReLU
-    (1, 21),  # Sigmoid
+    (1, 41),  # MaxPooling1D (~32s verify, high speedup variance)
     (1, 24),  # LogSoftmax
     (1, 30),  # Softsign
     (1, 35),  # GroupNorm
     (1, 38),  # L1Norm
-    (1, 41),  # MaxPooling1D
+    (1, 19),  # ReLU
+    (1, 20),  # LeakyReLU
+    (1, 21),  # Sigmoid
 )
 
 
@@ -219,7 +220,8 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=WORKSPACE / "datasets" / "r5_gemm_rollouts")
     parser.add_argument("--dataset-out", type=Path, default=WORKSPACE / "datasets" / "inkling_gemm_cute_grpo_v5_ds")
     parser.add_argument("--oracle-id", type=str, default="h200-r5-hopper-cute-v1")
-    parser.add_argument("--num-l2-gemms", type=int, default=14, help="Number of L2 GEMM tasks alongside all 10 L1 GEMMs")
+    parser.add_argument("--num-l1-gemms", type=int, default=10, help="Number of L1 GEMM tasks")
+    parser.add_argument("--num-l2-gemms", type=int, default=14, help="Number of L2 GEMM tasks alongside L1 GEMMs")
     parser.add_argument("--num-non-gemm", type=int, default=6, help="Number of non-GEMM Triton replay anchors")
     parser.add_argument("--t1-samples", type=int, default=4)
     parser.add_argument("--t2-samples", type=int, default=4)
@@ -240,21 +242,22 @@ def main() -> None:
 
     heldout_ids, heldout_shas, heldout_asts = _load_holdout_guards(args.holdout_manifest)
     specs = (
-        [(1, i) for i in TRAIN_L1_GEMM_IDS]
+        [(1, i) for i in TRAIN_L1_GEMM_IDS[: args.num_l1_gemms]]
         + [(2, i) for i in TRAIN_L2_GEMM_IDS[: args.num_l2_gemms]]
         + list(TRAIN_NON_GEMM_ANCHORS[: args.num_non_gemm])
     )
     tasks = _load_tasks_by_spec(args.kb_dir, specs, heldout_ids, heldout_shas, heldout_asts)
     log(
         f"Loaded {len(tasks)} zero-leakage P4 training tasks "
-        f"({len(TRAIN_L1_GEMM_IDS)} L1 GEMM, {min(args.num_l2_gemms, len(TRAIN_L2_GEMM_IDS))} L2 GEMM, "
+        f"({min(args.num_l1_gemms, len(TRAIN_L1_GEMM_IDS))} L1 GEMM, {min(args.num_l2_gemms, len(TRAIN_L2_GEMM_IDS))} L2 GEMM, "
         f"{min(args.num_non_gemm, len(TRAIN_NON_GEMM_ANCHORS))} non-GEMM anchors)."
     )
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     cache_dir = args.output_dir / "score_cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
-    triton_cache = str(args.output_dir / "triton_cache")
+    # Keep Triton's many small cache files on fast local /tmp (never on FUSE bucket mount!)
+    triton_cache = str(WORKSPACE / "r5_triton_cache")
 
     all_groups: list[dict[str, Any]] = []
     turn2_seeds: list[dict[str, Any]] = []
@@ -293,6 +296,9 @@ def main() -> None:
 
     # Verify Turn 1 on free H200 (with Hopper NCU on slow passing GEMMs!)
     log("Turn 1: verifying unique candidates with 4-Gate Verifier + Hopper NCU ...")
+    t1_backends: Counter[str] = Counter()
+    t1_pass = 0
+    t1_total = 0
     for t in tasks:
         p1 = initial_prompt(t)
         comps, rews, items = _dedup_and_score_group(
@@ -305,6 +311,11 @@ def main() -> None:
             optimize_threshold=args.optimize_threshold,
             triton_cache_dir=triton_cache,
         )
+        for _c, _g, _r in items:
+            t1_total += 1
+            t1_backends[str(getattr(_g, "backend", "none") if _g is not None else "none")] += 1
+            if _g is not None and _g.gate3_correct_ok:
+                t1_pass += 1
         if len(rews) >= 2 and (max(rews) - min(rews)) >= args.min_reward_spread:
             all_groups.append({
                 "task_id": t.task_id,
@@ -377,7 +388,10 @@ def main() -> None:
         rem = [s for s in (repair_t2[half_cap:] + ncu_t2) if s not in selected_t2]
         selected_t2.extend(rem[: args.max_t2_seeds - len(selected_t2)])
     turn2_seeds = selected_t2
-    log(f"Turn 1 yielded {len(all_groups)} GRPO groups and {len(turn2_seeds)} capped Turn 2 Attempt-Ledger seeds.")
+    log(
+        f"Turn 1 yielded {len(all_groups)} GRPO groups and {len(turn2_seeds)} capped Turn 2 Attempt-Ledger seeds "
+        f"| verified={t1_pass}/{t1_total} backends={dict(t1_backends)}."
+    )
 
     # ---- TURN 2: Attempt-Ledger Repair & NCU Optimization ----
     turn3_seeds: list[dict[str, Any]] = []
@@ -396,7 +410,7 @@ def main() -> None:
                 convs,
                 max_new_tokens=args.max_tokens,
                 max_prompt_tokens=args.max_prompt_tokens,
-                batch_size=max(8, min(args.batch_size, 24)),
+                batch_size=max(8, min(args.batch_size, 40)),
                 do_sample=True,
                 temperature=args.temperature,
                 top_p=args.top_p,
@@ -492,7 +506,7 @@ def main() -> None:
                 convs,
                 max_new_tokens=args.max_tokens,
                 max_prompt_tokens=args.max_prompt_tokens,
-                batch_size=max(8, min(args.batch_size, 20)),
+                batch_size=max(8, min(args.batch_size, 24)),
                 do_sample=True,
                 temperature=args.temperature,
                 top_p=args.top_p,
