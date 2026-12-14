@@ -43,7 +43,7 @@ optimization:
   dataset: HuggingFaceFW/fineweb-edu
   subset: sample-10BT
   dataset_reason: ''
-  post: ''
+  post: "https://x.com/SamaDiablo5285/status/2132378742299517318"
 finetune:
   checkpoint: ''
   recipe: ''
@@ -58,7 +58,7 @@ partner:
   used: ''
   url: ''
   video: ''
-final_review: false
+final_review: true
 trajectories:
 - https://huggingface.co/datasets/Rolaficus/halo-optimization-trajectories/resolve/main/trajectories/opt_gpt_oss_trajectories.tar.gz
 builds_on:
